@@ -11,6 +11,7 @@
 | Story | Focus | Languages | Details |
 |---|---|---|---|
 | **[Ascensore Montegalletto](montegalletto/)** | How the world’s only horizontal-funicular-to-vertical-elevator hybrid connects Via Balbi to Corso Dogali & Castello d’Albertis | EN / IT | [Story README](montegalletto/README.md) |
+| **[La Lanterna di Genova](lanterna/)** | Explore the 365-step stairwell, rotating `OR 700` Fresnel optics and `Fl(2) W 20s` signal of the Mediterranean’s tallest lighthouse, from the medieval watchtower to today | EN / IT | [Story README](lanterna/README.md) |
 | **[Genoa 1893](https://github.com/FranGenoa/genoa-1893)** *(companion repo)* | Interactive 3D short film on the founding of Genoa Cricket and Football Club (1893–1898) | EN | [Live experience](https://frangenoa.github.io/genoa-1893/) |
 
 ---
@@ -21,11 +22,16 @@
 genova-stories/
 ├── index.html          # Bilingual (EN/IT) landing hub
 ├── shared/             # Shared bundled Three.js r128 + GLTFLoader
-└── montegalletto/      # Ascensore Castello d'Albertis–Montegalletto 3D guide
+├── montegalletto/      # Ascensore Castello d'Albertis–Montegalletto 3D guide
+│   ├── README.md
+│   ├── index.html
+│   ├── js/
+│   ├── assets/         # Blender-sculpted galletto_sign.glb
+│   └── media/          # Preview image
+└── lanterna/           # La Lanterna di Genova 3D guide
     ├── README.md
     ├── index.html
-    ├── js/
-    ├── assets/         # Blender-sculpted galletto_sign.glb
+    ├── js/             # 5 procedural 3D scenes + keyless OSM harbor map + i18n
     └── media/          # Preview image
 ```
 

@@ -1,0 +1,319 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<script>
+  (() => {
+    const param = new URLSearchParams(window.location.search).get("scoutTheme");
+    const theme =
+      param || (window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
+    document.documentElement.setAttribute("data-theme", theme);
+  })();
+</script>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>La Lanterna di Genova in 3D · Genova</title>
+<meta name="description" content="A bilingual 3D guided tour of Genoa's La Lanterna: the Mediterranean's tallest masonry lighthouse, its 365 steps, rotating Fresnel optics, Fl(2) W 20s signal, and nine centuries of history.">
+<style>
+/* Visual world: warm limestone paper panel on the left, full-bleed 3D stage shifting from
+   crisp Ligurian morning to maritime twilight and golden sunset, and a two-act tour along the bottom. */
+:root {
+  color-scheme: light;
+  --cp-bg: #f7f4ef;
+  --cp-bg-elevated: #fcfbf8;
+  --cp-surface: #ffffff;
+  --cp-surface-soft: #f5f5f5;
+  --cp-border: #dedede;
+  --cp-border-strong: #919191;
+  --cp-text: #242424;
+  --cp-text-muted: #5c5c5c;
+  --cp-text-soft: #6f6f6f;
+  --cp-accent: #b11f4b;
+  --cp-accent-hover: #9a1a41;
+  --cp-accent-soft: rgba(177, 31, 75, 0.08);
+  --cp-accent-fg: #ffffff;
+  --cp-success: #16a34a;
+  --cp-danger: #dc2626;
+  --cp-warning: #f59e0b;
+  --cp-link: #0078d4;
+  --cp-shadow: 0 18px 48px rgba(0, 0, 0, 0.12);
+  --cp-overlay: rgba(255, 255, 255, 0.8);
+  --cp-panel: rgba(255, 255, 255, 0.86);
+  --cp-panel-strong: rgba(255, 255, 255, 0.96);
+  --cp-sheen: rgba(255, 255, 255, 0.55);
+  --cp-highlight: rgba(177, 31, 75, 0.12);
+}
+html[data-theme="dark"] {
+  color-scheme: dark;
+  --cp-bg: #3d3b3a;
+  --cp-bg-elevated: #343231;
+  --cp-surface: #292929;
+  --cp-surface-soft: #2e2e2e;
+  --cp-border: #474747;
+  --cp-border-strong: #5f5f5f;
+  --cp-text: #dedede;
+  --cp-text-muted: #919191;
+  --cp-text-soft: #b0b0b0;
+  --cp-accent: #fd8ea1;
+  --cp-accent-hover: #fb7b91;
+  --cp-accent-soft: rgba(253, 142, 161, 0.14);
+  --cp-accent-fg: #1a1a1a;
+  --cp-success: #4ade80;
+  --cp-danger: #f87171;
+  --cp-warning: #fbbf24;
+  --cp-link: #4da6ff;
+  --cp-shadow: 0 18px 48px rgba(0, 0, 0, 0.32);
+  --cp-overlay: rgba(41, 41, 41, 0.88);
+  --cp-panel: rgba(41, 41, 41, 0.72);
+  --cp-panel-strong: rgba(41, 41, 41, 0.96);
+  --cp-sheen: rgba(255, 255, 255, 0.04);
+  --cp-highlight: rgba(253, 142, 161, 0.12);
+}
+:root {
+  --fog: var(--cp-bg);
+  --paper: var(--cp-bg);
+  --ink: color-mix(in srgb, var(--cp-text) 92%, var(--cp-link));
+  --ink-soft: var(--cp-text-muted);
+  --crimson: var(--cp-accent);
+  --navy: color-mix(in srgb, var(--cp-text) 63%, var(--cp-link));
+  --brass: var(--cp-warning);
+  --rule: var(--cp-border);
+  --display: "Iowan Old Style", "Palatino Linotype", "Book Antiqua", Georgia, "Times New Roman", serif;
+  --body: "Segoe UI", Aptos, Calibri, -apple-system, BlinkMacSystemFont, sans-serif;
+}
+* { box-sizing: border-box; }
+html, body { height: 100%; margin: 0; }
+body { background: var(--fog); color: var(--ink); font: 400 15px/1.56 var(--body); -webkit-font-smoothing: antialiased; overflow: hidden; }
+button { font: inherit; color: inherit; cursor: pointer; }
+:focus-visible { outline: 2px solid var(--crimson); outline-offset: 2px; }
+
+#app { position: relative; height: 100%; overflow: hidden; }
+#view { position: absolute; inset: 0; }
+#gl { display: block; width: 100%; height: 100%; touch-action: none; cursor: grab; }
+#gl.drag { cursor: grabbing; }
+#osm { position: absolute; inset: 0; width: 100%; height: 100%; overflow: hidden; background: var(--cp-bg); touch-action: none; cursor: grab; user-select: none; }
+#osm.dragging { cursor: grabbing; }
+#osm[hidden] { display: none; }
+#osm .osm-tiles { position: absolute; inset: 0; pointer-events: none; filter: saturate(.88) contrast(1.03); }
+#osm .osm-tiles img { position: absolute; left: 0; top: 0; will-change: transform; }
+#osm .osm-svg { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+#osm .osm-attrib { position: absolute; right: 14px; bottom: 102px; z-index: 6; padding: 3px 8px; font: 500 11px/1.3 var(--body); background: var(--cp-panel-strong); border: 1px solid var(--rule); border-radius: 6px; color: var(--ink-soft); }
+.map-range { position: absolute; left: 432px; bottom: 106px; background: var(--crimson); color: var(--cp-accent-fg); border: none; border-radius: 10px; padding: 8px 12px; font-weight: 600; font-size: 13px; }
+.clean .map-range { display: none; }
+@media (max-width: 860px) {
+  .map-range { left: 8px; bottom: 8px; font-size: 11px; }
+  #osm .osm-attrib { max-width: 56vw; text-align: right; }
+}
+#osm .osm-attrib a { color: var(--ink); text-decoration: none; }
+#osm .osm-attrib a:hover { text-decoration: underline; }
+@media (max-width: 860px) { #osm .osm-attrib { bottom: 8px; right: 8px; } }
+#labels { position: absolute; inset: 0; overflow: hidden; pointer-events: none; z-index: 4; }
+#wipe { position: absolute; inset: 0; background: var(--fog); opacity: 0; pointer-events: none; transition: opacity .22s ease; z-index: 5; }
+#wipe.on { opacity: 1; }
+#nogl { position: absolute; right: 24px; top: 80px; max-width: 320px; padding: 14px 16px; background: var(--paper); border: 1px solid var(--rule); border-radius: 4px; }
+
+/* 3D-pinned leader-line labels */
+.lab { position: absolute; left: 0; top: 0; display: none; }
+.lab svg { position: absolute; left: 0; top: 0; overflow: visible; }
+.lab line { stroke: var(--ink); stroke-width: 1; opacity: .72; }
+.lab i { position: absolute; left: -4px; top: -4px; width: 8px; height: 8px; border-radius: 50%; background: var(--crimson); box-shadow: 0 0 0 2px var(--paper); }
+.lab span { position: absolute; width: max-content; max-width: clamp(124px, calc((100vw - 640px) / 2), 244px); font: 600 12px/1.28 var(--body); text-wrap: balance; padding: 5px 9px; background: var(--cp-panel-strong); border: 1px solid var(--rule); border-radius: 6px; box-shadow: 0 1px 4px var(--cp-highlight); }
+body.night .lab line { stroke: var(--cp-border-strong); opacity: .92; }
+body.night .lab i { background: var(--cp-warning); box-shadow: 0 0 0 2px var(--ink); }
+
+/* left editorial panel */
+#panel { position: absolute; left: 20px; top: 20px; bottom: 112px; width: 396px; z-index: 8; display: flex; flex-direction: column; background: var(--paper); border: 1px solid var(--rule); border-radius: 16px; box-shadow: var(--cp-shadow); }
+.plate { display: flex; align-items: center; gap: 10px; padding: 11px 22px; border-bottom: 3px double var(--crimson); font: 700 12px/1.2 var(--body); letter-spacing: .13em; text-transform: uppercase; color: var(--crimson); }
+.plate-brand { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.plate a.home { color: var(--ink-soft); text-decoration: none; font: 600 11.5px/1.2 var(--body); letter-spacing: .02em; text-transform: none; margin-left: auto; white-space: nowrap; flex-shrink: 0; padding: 4px 8px; border: 1px solid var(--rule); border-radius: 6px; background: var(--cp-sheen); transition: color .15s, border-color .15s, background .15s; }
+.plate a.home:hover { color: var(--crimson); border-color: var(--crimson); background: var(--cp-surface); }
+.plate small { font: 500 11px/1.2 var(--body); letter-spacing: .04em; color: var(--ink-soft); text-transform: none; }
+#stop { flex: 1; min-height: 0; overflow-y: auto; padding: 18px 22px 10px; }
+.kicker { margin: 0 0 8px; font: 700 11px/1.2 var(--body); letter-spacing: .12em; text-transform: uppercase; color: var(--crimson); }
+.kicker.history { color: var(--navy); }
+.kicker span { margin-left: 8px; color: var(--ink-soft); font-weight: 500; letter-spacing: .04em; font-variant-numeric: tabular-nums; }
+h1 { margin: 0 0 12px; font: 700 26px/1.15 var(--display); letter-spacing: -.01em; text-wrap: balance; }
+h1 .yr { display: block; font: 700 14.5px/1.3 var(--display); color: var(--navy); letter-spacing: .04em; margin-bottom: 2px; }
+#stop p { margin: 0 0 12px; max-width: 62ch; }
+#stop p.hint { color: var(--ink-soft); font-size: 13px; }
+.stats { display: grid; grid-template-columns: 1fr 1fr; gap: 0; margin: 14px 0 10px; border-top: 1px solid var(--rule); }
+.stats div { padding: 10px 10px 10px 0; border-bottom: 1px solid var(--rule); }
+.stats dt { font: 700 19px/1.15 var(--display); font-variant-numeric: tabular-nums; }
+.stats dd { margin: 3px 0 0; font-size: 12px; color: var(--ink-soft); line-height: 1.35; }
+.legend { list-style: none; margin: 4px 0 12px; padding: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 6px 12px; font-size: 12.5px; font-weight: 600; }
+.sw { display: inline-block; width: 18px; height: 6px; border-radius: 3px; margin-right: 7px; vertical-align: middle; }
+
+/* interactive controls */
+.ctl { margin: 4px 0 14px; padding: 12px; background: var(--cp-surface); border: 1px solid var(--rule); border-radius: 4px; }
+.seg { display: grid; grid-template-columns: repeat(3, 1fr); border: 1px solid var(--ink); border-radius: 3px; overflow: hidden; }
+.seg.two { grid-template-columns: repeat(2, 1fr); }
+.seg button { padding: 8px 4px; background: transparent; border: 0; border-right: 1px solid var(--ink); font-weight: 600; font-size: 12.5px; line-height: 1.2; }
+.seg button:last-child { border-right: 0; }
+.seg button[aria-pressed="true"] { background: var(--crimson); color: var(--cp-accent-fg); }
+.note { margin: 10px 0 0 !important; font-size: 13px; color: var(--ink-soft); min-height: 2.8em; }
+.tog { display: grid; gap: 8px; }
+.tog button { display: block; text-align: left; padding: 9px 12px 9px 38px; position: relative; background: transparent; border: 1px solid var(--rule); border-radius: 3px; }
+.tog button::before { content: ""; position: absolute; left: 12px; top: 12px; width: 15px; height: 15px; border: 2px solid var(--ink); border-radius: 50%; }
+.tog button[aria-pressed="true"] { border-color: var(--crimson); background: var(--cp-accent-soft); }
+.tog button[aria-pressed="true"]::before { background: var(--crimson); border-color: var(--crimson); box-shadow: inset 0 0 0 3px var(--cp-surface); }
+.tog b { display: block; font-size: 13.5px; }
+.tog span { display: block; font-size: 12px; color: var(--ink-soft); line-height: 1.38; margin-top: 2px; }
+.meters { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 12px; border-top: 1px solid var(--rule); padding-top: 10px; }
+.meters b { display: block; font: 700 22px/1.05 var(--display); font-variant-numeric: tabular-nums; }
+.meters span { font-size: 11.5px; color: var(--ink-soft); display: block; margin-top: 2px; }
+.meters b.flash-on { color: var(--crimson); }
+.meters b.navy { color: var(--navy); }
+.meters b.amber { color: color-mix(in srgb, var(--brass) 50%, var(--ink)); }
+
+/* 20-second Fl(2) W 20s pulse strip inside Signal control */
+.pulse-bar { position: relative; height: 24px; margin-top: 10px; border-radius: 4px; background: var(--navy); overflow: hidden; border: 1px solid var(--rule); }
+.pulse-bar .p-flash { position: absolute; top: 0; bottom: 0; background: var(--brass); box-shadow: 0 0 6px var(--brass); }
+.pulse-bar .p-head { position: absolute; top: 0; bottom: 0; width: 2px; background: var(--paper); }
+.pulse-bar .p-ticks { position: absolute; inset: 0; display: flex; justify-content: space-between; align-items: flex-end; padding: 0 5px 2px; font: 600 9.5px/1 var(--body); color: var(--paper); pointer-events: none; }
+
+.src { margin: 8px 0 12px; font-size: 13px; }
+.src summary { cursor: pointer; font-weight: 700; }
+.src ul { margin: 8px 0 0; padding-left: 18px; }
+.src li { margin-bottom: 4px; }
+.src a { color: var(--crimson); }
+.pager { display: flex; gap: 8px; padding: 12px 22px 16px; border-top: 1px solid var(--rule); }
+.pager button { padding: 10px 14px; border: 1px solid var(--ink); border-radius: 3px; background: transparent; font-weight: 600; font-size: 14px; }
+.pager #next { flex: 1; background: var(--ink); color: var(--paper); text-align: left; }
+.pager button:disabled { opacity: .4; cursor: default; }
+
+/* top-right view tools + EN/IT switch */
+.tools { position: absolute; right: 20px; top: 20px; z-index: 9; display: flex; gap: 8px; align-items: center; }
+.tools button { padding: 7px 12px; font-size: 13px; font-weight: 600; background: var(--cp-panel-strong); border: 1px solid var(--rule); border-radius: 10px; }
+.lang { display: inline-flex; border: 1px solid var(--rule); overflow: hidden; background: var(--cp-panel-strong); }
+.lang button { border: 0; border-radius: 0; box-shadow: none; background: transparent; padding: 7px 10px; font-size: 12.5px; letter-spacing: .05em; }
+.lang button[aria-pressed="true"] { background: var(--ink); color: var(--paper); }
+
+/* bottom two-act timeline bar */
+#line { position: absolute; left: 0; right: 0; bottom: 0; height: 92px; z-index: 9; padding: 0 20px; background: var(--paper); border-top: 1px solid var(--rule); }
+#strip { display: flex; gap: 28px; height: 100%; align-items: stretch; justify-content: center; overflow-x: auto; scrollbar-width: none; }
+#strip::-webkit-scrollbar { display: none; }
+.segm { --c: var(--crimson); position: relative; padding-top: 12px; flex: 0 0 auto; }
+.segm.history { --c: var(--navy); }
+.segm .cap { display: block; font: 700 10.5px/1 var(--body); letter-spacing: .12em; text-transform: uppercase; color: var(--c); margin-bottom: 8px; }
+.segm ol { list-style: none; display: flex; margin: 0; padding: 0; position: relative; }
+.segm ol::before { content: ""; position: absolute; left: 36px; right: 36px; top: 9px; height: 4px; background: var(--c); border-radius: 2px; }
+.segm li { width: 72px; flex: 0 0 72px; }
+.segm button { position: relative; display: flex; flex-direction: column; align-items: center; gap: 7px; width: 100%; padding: 0 2px; background: none; border: 0; }
+.segm button i { width: 14px; height: 14px; margin-top: 4px; border-radius: 50%; background: var(--paper); border: 3px solid var(--c); transition: transform .15s; }
+.segm button.done i { background: var(--c); }
+.segm button span { font: 500 11px/1.18 var(--body); color: var(--ink-soft); text-align: center; }
+.segm button:hover span { color: var(--ink); }
+.segm button[aria-current="step"] i { transform: scale(1.45); background: var(--brass); border-color: var(--ink); }
+.segm button[aria-current="step"] span { color: var(--ink); font-weight: 700; }
+
+@media (max-width: 1100px) {
+  .segm li { width: 46px; flex-basis: 46px; }
+  .segm ol::before { left: 23px; right: 23px; }
+  .segm button span { display: none; }
+  .segm button[aria-current="step"] span { display: block; white-space: nowrap; }
+  #strip { gap: 20px; }
+}
+@media (max-width: 860px) {
+  body { overflow: hidden; }
+  #app { display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: 44% auto minmax(0, 1fr); }
+  #view { position: relative; inset: auto; min-height: 0; }
+  #line { position: relative; height: 64px; min-width: 0; padding: 0 12px; border-bottom: 1px solid var(--rule); }
+  #strip { justify-content: flex-start; gap: 14px; }
+  .segm { padding-top: 8px; }
+  .segm .cap { margin-bottom: 5px; }
+  .segm li { width: 32px; flex-basis: 32px; }
+  .segm ol::before { left: 16px; right: 16px; }
+  .segm button[aria-current="step"] span { display: none; }
+  #panel { position: relative; left: auto; top: auto; bottom: auto; width: auto; min-height: 0; border: 0; border-radius: 0; box-shadow: none; background: var(--paper); }
+  .plate { padding: 9px 16px; }
+  #stop { padding: 14px 16px 6px; }
+  .pager { padding: 10px 16px 12px; }
+  h1 { font-size: 22px; }
+  .tools { right: 10px; top: 10px; gap: 6px; }
+  .tools button { padding: 6px 8px; font-size: 12px; }
+  .lab span { font-size: 10.5px; padding: 2px 5px; white-space: normal; width: max-content; max-width: 155px; }
+}
+code { font-family: Consolas, "Courier New", Courier, monospace; }
+#stop { scrollbar-width: thin; scrollbar-color: var(--cp-border-strong) transparent; }
+#stop .kicker { display: flex; justify-content: space-between; margin-bottom: 12px; }
+.tools button, .tools .lang, .ctl, .pager button, .seg, .tog button { border-radius: 10px; }
+.tools button:hover, .pager button:not(:disabled):hover, .seg button:hover { border-color: var(--crimson); }
+.tools .lang button { border-radius: 0; }
+.tools #pins[aria-pressed="false"] { color: var(--ink-soft); text-decoration: line-through; }
+.tools #focus { display: grid; place-items: center; padding: 7px; }
+#focus svg { width: 17px; height: 17px; stroke: currentColor; fill: none; stroke-width: 1.8; }
+.clean #panel, .clean #line, .clean #labels, .clean .tools > :not(#focus), .clean .lab, .unmarked .lab { display: none !important; }
+.clean #app { display: block; }
+.clean #view { height: 100%; }
+.clean #osm .osm-attrib { bottom: 12px; }
+.clean #focus .expand, body:not(.clean) #focus .shrink { display: none; }
+@media (max-width: 860px) {
+  .tools { gap: 4px; }
+  .tools button { padding: 7px 6px; font-size: 11px; }
+  .lab span { max-width: min(138px, 32vw); }
+  #panel { border-radius: 0; }
+  .segm button { min-height: 32px; }
+  .plate small { display: none; }
+}
+@media (max-width: 480px) {
+  .segm li { width: calc((100vw - 40px) / 14); flex-basis: calc((100vw - 40px) / 14); }
+  .segm ol::before { left: 12px; right: 12px; }
+  .tools { left: 6px; right: 6px; justify-content: center; }
+  .clean .tools { left: auto; }
+}
+@media (prefers-reduced-motion: reduce) { #wipe, .segm button i { transition: none; } }
+</style>
+</head>
+<body>
+<div id="app">
+  <div id="view">
+    <canvas id="gl" aria-label="3D scene. Drag to rotate, scroll or pinch to zoom."></canvas>
+    <div id="osm" hidden aria-label="OpenStreetMap of the Port of Genoa and La Lanterna"></div>
+    <div id="labels" aria-hidden="true"></div>
+    <div id="wipe"></div>
+    <p id="nogl" hidden></p>
+    <div class="tools">
+      <div class="lang" role="group" aria-label="Language">
+        <button type="button" data-lang="en" aria-pressed="true">EN</button>
+        <button type="button" data-lang="it" aria-pressed="false">IT</button>
+      </div>
+      <button type="button" id="pins" aria-pressed="true">Labels</button>
+      <button type="button" id="pause" aria-pressed="false">Pause</button>
+      <button type="button" id="reset">Reset view</button>
+      <button type="button" id="focus" aria-pressed="false" aria-label="Hide guide">
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path class="expand" d="M3 9V3h6m6 0h6v6m0 6v6h-6m-6 0H3v-6"/>
+          <path class="shrink" d="M9 3v6H3m18 0h-6V3m0 18v-6h6M3 15h6v6"/>
+        </svg>
+      </button>
+    </div>
+  </div>
+  <nav id="line" aria-label="Tour stops"><div id="strip"></div></nav>
+  <aside id="panel">
+    <div class="plate">
+      <div class="plate-brand">
+        <span id="plate-title">La Lanterna di Genova</span>
+        <small id="plate-sub">a 3D guide</small>
+      </div>
+      <a id="plate-home" class="home" href="../" title="Genova Stories">← Stories</a>
+    </div>
+    <div id="stop"></div>
+    <div class="pager">
+      <button type="button" id="prev" aria-label="Previous stop">←</button>
+      <button type="button" id="next">Next →</button>
+    </div>
+  </aside>
+</div>
+<script src="../shared/three.min.js"></script>
+<script src="js/i18n.js"></script>
+<script src="js/core.js"></script>
+<script src="js/kit.js"></script>
+<script src="js/coast.js"></script>
+<script src="js/tower.js"></script>
+<script src="js/stairs.js"></script>
+<script src="js/lantern.js"></script>
+<script src="js/optics.js"></script>
+<script src="js/harbor.js"></script>
+<script src="js/osm-map.js"></script>
+<script src="js/main.js"></script>
+</body>
+</html>
