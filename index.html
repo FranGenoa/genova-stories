@@ -86,15 +86,19 @@ h1 {
 .thumb-1893 {
   width: 100%; height: 100%;
   display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px;
-  background: linear-gradient(115deg, #152b4f 0%, #152b4f 49.5%, #9a2428 50.5%, #9a2428 100%);
-  color: #f6f1e4; text-align: center; padding: 20px;
+  background: linear-gradient(115deg, #001d30 0%, #001d30 49.5%, #8b1414 50.5%, #8b1414 100%);
+  color: #f6f1e4; text-align: center; padding: 18px 20px;
+}
+.thumb-1893 img.crest {
+  width: auto; height: 92px; object-fit: contain; margin-bottom: 4px;
+  filter: drop-shadow(0 6px 16px rgba(0, 0, 0, .42));
 }
 .thumb-1893 .yr {
-  font: 700 12px/1 var(--body); letter-spacing: .24em; text-transform: uppercase;
+  font: 700 11px/1 var(--body); letter-spacing: .24em; text-transform: uppercase;
   opacity: .88;
 }
 .thumb-1893 .ttl {
-  font: 700 34px/1.05 var(--display); letter-spacing: -.01em;
+  font: 700 30px/1.05 var(--display); letter-spacing: -.01em;
   text-shadow: 0 2px 14px rgba(0, 0, 0, .35);
 }
 .thumb-1893 .sub {
@@ -166,6 +170,7 @@ footer a { color: var(--ink); text-decoration: underline; text-underline-offset:
     <a class="card" href="https://frangenoa.github.io/genoa-1893/" target="_blank" rel="noopener">
       <div class="thumb">
         <div class="thumb-1893">
+          <img class="crest" src="assets/genoa-crest.svg" alt="Genoa CFC crest">
           <span class="yr">1893 – 1898</span>
           <span class="ttl">Genoa 1893</span>
           <span class="sub" data-i18n="g1893_sub">The Beginnings</span>
