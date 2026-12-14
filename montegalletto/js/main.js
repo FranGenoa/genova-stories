@@ -7,7 +7,7 @@
   const el = {
     view: $('view'), gl: $('gl'), osm: $('osm'), labels: $('labels'), wipe: $('wipe'), nogl: $('nogl'),
     panel: $('panel'), stop: $('stop'), plateTitle: $('plate-title'), plateSub: $('plate-sub'), plateHome: $('plate-home'),
-    prev: $('prev'), next: $('next'), pause: $('pause'), reset: $('reset'), strip: $('strip'),
+    prev: $('prev'), next: $('next'), pause: $('pause'), reset: $('reset'), strip: $('strip'), callouts: $('callouts'),
     langBtns: Array.from(document.querySelectorAll('.lang button[data-lang]'))
   };
 
@@ -16,40 +16,41 @@
     // Act 0: How It Works
     {
       id: 'overview', act: 'works', scene: 'hill', labels: 'overview',
-      cam: { p: [-1.0, 13.5, 58], t: [0.5, 7.2, -1] },
+      cam: { p: [0, 14.5, 45], t: [1.5, 10.6, -1], aspect: 1.38 },
       state: { hillMode: 'modern', balletMode: 'twin' }
     },
     {
       id: 'bore', act: 'works', scene: 'tunnel', labels: 'bore',
-      cam: { p: [5.4, 2.5, 7.8], t: [0.0, 1.45, 0] },
+      cam: { p: [4.4, 2.8, 6.6], t: [0, 1.55, 0], aspect: 1.2 },
       state: { cut: 1, ghost: 0, deep: 0, tunGrip: 2, hi: '' }
     },
     {
       id: 'grip', act: 'works', scene: 'tunnel', labels: 'grip',
-      cam: { p: [2.8, 3.25, 4.4], t: [0, 2.35, 0] },
+      cam: { p: [3.65, 3.9, 4.6], t: [0, 1.7, 0], aspect: 1.1 },
       state: { cut: 1, ghost: 0.88, deep: 0.25, tunGrip: 2, hi: 'grip' },
       ctrl: 'grip'
     },
     {
       id: 'fork', act: 'works', scene: 'cavern', labels: 'fork',
-      cam: { p: [-9.2, 10.5, 16.5], t: [0.5, 0.8, 0] },
+      cam: { p: [-8.5, 16.5, 15.5], t: [-1, 2.15, 0], aspect: 1.55 },
       state: { cavernMode: 'auto', hi: '' }
     },
     {
       id: 'handoff', act: 'works', scene: 'cavern', labels: 'handoff',
-      cam: { p: [2.4, 6.4, 15.2], t: [3.2, 1.2, 0.2] },
+      cam: { p: [-5, 9.5, 15.5], t: [1.6, 3.45, 0], aspect: 1.33 },
+      approachCam: { p: [-6, 12, 21], t: [-1.6, 3.5, 0], aspect: 1.55 },
       state: { cavernMode: 'auto', hi: 'tyres' },
       ctrl: 'cavern'
     },
     {
       id: 'shaft', act: 'works', scene: 'shaft', labels: 'shaft',
-      cam: { p: [5.2, 11.2, 26.5], t: [0.5, 9.6, -0.3] },
+      cam: { p: [6, 12, 32], t: [0.5, 9.8, -0.3], aspect: 0.78 },
       state: { shaftMode: 'climb' },
       ctrl: 'shaft'
     },
     {
       id: 'ballet', act: 'works', scene: 'hill', labels: 'ballet',
-      cam: { p: [0.5, 12.2, 54], t: [0.5, 7.2, -0.5] },
+      cam: { p: [1, 15, 44], t: [1, 10.6, -0.5], aspect: 1.34 },
       state: { hillMode: 'modern', balletMode: 'twin' },
       ctrl: 'ballet'
     },
@@ -67,7 +68,7 @@
     },
     {
       id: 'h1929', act: 'history', year: '1929', scene: 'hill', labels: 'h1929',
-      cam: { p: [-1.0, 11.2, 50], t: [-0.5, 6.2, -0.5] },
+      cam: { p: [-2, 12, 45], t: [1, 10.5, -0.5], aspect: 1.36 },
       state: { hillMode: 'era1929' }
     },
     {
@@ -77,12 +78,12 @@
     },
     {
       id: 'h1995', act: 'history', year: '1995', scene: 'hill', labels: 'h1995',
-      cam: { p: [-15.5, 5.4, 21.5], t: [-13.5, 1.6, -0.5] },
+      cam: { p: [-21, 5, 14], t: [-14, 1.7, -0.5], aspect: 1.25 },
       state: { hillMode: 'closed1995' }
     },
     {
       id: 'h2004', act: 'history', year: '2004', scene: 'cavern', labels: 'h2004',
-      cam: { p: [1.0, 6.8, 16.0], t: [3.0, 1.2, 0.2] },
+      cam: { p: [-10, 12, 13], t: [1.5, 3.6, 0], aspect: 1.25 },
       state: { cavernMode: 'auto', hi: 'tyres' }
     },
     {
@@ -94,6 +95,8 @@
 
   let curIdx = 0;
   let paused = false;
+  let showLabels = true;
+  let needsRender = true;
   let liveState = {};
   let meterUpdater = null;
   let renderer = null, camera = null, scenes = null, activeScene = null;
@@ -116,7 +119,7 @@
       tunnel: MG.buildTunnel(),
       cavern: MG.buildCavern(),
       shaft: MG.buildShaft(),
-      map: MG.buildMap()
+      map: osmMap ? null : MG.buildMap()
     };
     activeScene = scenes.hill;
   } catch (err) {
@@ -130,74 +133,54 @@
   const fromP = new T.Vector3(), fromT = new T.Vector3();
   const toP = new T.Vector3(), toT = new T.Vector3();
   let tween = 1, tweenDur = 0.85, userMoved = false;
+  let frameAspect = 1, fromAspect = 1, toAspect = 1;
   const sph = new T.Spherical();
+
+  function stopCamera() {
+    const stop = STOPS[curIdx];
+    const approach = liveState.cavernMode === 'arrive' || liveState.cavernMode === 'depart';
+    return approach && stop.approachCam ? stop.approachCam : stop.cam;
+  }
 
   function setCameraGoal(cam, instant) {
     fromP.copy(camP); fromT.copy(camT);
+    fromAspect = frameAspect;
+    toAspect = cam.aspect || 1;
     toP.set(cam.p[0], cam.p[1], cam.p[2]);
     toT.set(cam.t[0], cam.t[1], cam.t[2]);
     userMoved = false;
-    if (instant) { camP.copy(toP); camT.copy(toT); tween = 1; }
+    if (instant) { camP.copy(toP); camT.copy(toT); tween = 1; frameAspect = toAspect; fitCamera(); }
     else tween = 0;
   }
 
-  let dragging = false, lx = 0, ly = 0, downX = 0, downY = 0;
   const raycaster = new T.Raycaster();
   const ptrNdc = new T.Vector2();
 
-  function pickGalletto(clientX, clientY) {
-    if (!activeScene || !camera || (osmMap && osmMap.isActive())) return false;
+  function pickGalletto({ clientX, clientY }) {
+    const sign = activeScene && activeScene.sign;
+    if (!sign || !sign.visible || (osmMap && osmMap.isActive())) return false;
     const r = el.gl.getBoundingClientRect();
     if (!r.width || !r.height) return false;
     ptrNdc.set(((clientX - r.left) / r.width) * 2 - 1, -((clientY - r.top) / r.height) * 2 + 1);
     raycaster.setFromCamera(ptrNdc, camera);
-    const hits = raycaster.intersectObjects(activeScene.scene.children, true);
-    for (let i = 0; i < hits.length; i++) {
-      let o = hits[i].object;
-      while (o) {
-        if (o.userData && o.userData.galletto) return true;
-        o = o.parent;
-      }
-    }
-    return false;
+    return raycaster.intersectObject(sign, true).length > 0;
   }
 
-  el.gl.addEventListener('pointerdown', (e) => {
-    dragging = true; lx = downX = e.clientX; ly = downY = e.clientY;
-    el.gl.classList.add('drag');
-    el.gl.setPointerCapture(e.pointerId);
-    userMoved = true; tween = 1;
-  });
-  el.gl.addEventListener('pointermove', (e) => {
-    if (!dragging) {
-      el.gl.style.cursor = pickGalletto(e.clientX, e.clientY) ? 'pointer' : '';
-      return;
-    }
-    const dx = e.clientX - lx, dy = e.clientY - ly;
-    lx = e.clientX; ly = e.clientY;
+  MG.orbitControls(el.gl, (dx, dy) => {
+    userMoved = true; tween = 1; needsRender = true;
     const off = camP.clone().sub(camT);
     sph.setFromVector3(off);
     sph.theta -= dx * 0.006;
     sph.phi = MG.clamp(sph.phi - dy * 0.005, 0.14, Math.PI * 0.49);
     camP.copy(camT).add(off.setFromSpherical(sph));
-  });
-  const endDrag = (e) => {
-    const wasClick = dragging && e && Math.hypot(e.clientX - downX, e.clientY - downY) < 6;
-    dragging = false;
-    el.gl.classList.remove('drag');
-    if (wasClick && pickGalletto(e.clientX, e.clientY) && MG.openGallettoModal) {
-      MG.openGallettoModal();
-    }
-  };
-  el.gl.addEventListener('pointerup', endDrag);
-  el.gl.addEventListener('pointercancel', () => { dragging = false; el.gl.classList.remove('drag'); });
-  el.gl.addEventListener('wheel', (e) => {
-    e.preventDefault();
-    userMoved = true; tween = 1;
+  }, (factor) => {
+    userMoved = true; tween = 1; needsRender = true;
     const off = camP.clone().sub(camT);
-    off.setLength(MG.clamp(off.length() * (e.deltaY > 0 ? 1.09 : 0.92), 2.2, 90));
+    off.setLength(MG.clamp(off.length() * factor, 2.2, 90));
     camP.copy(camT).add(off);
-  }, { passive: false });
+  }, (e) => {
+    if (pickGalletto(e)) MG.openGallettoModal();
+  }, pickGalletto);
 
   /* ---- Interactive Controls Builder (re-renders live in EN or IT) ---- */
   function createControlEl(ctrlId) {
@@ -234,6 +217,10 @@
         b.addEventListener('click', () => {
           if (ctrlId === 'grip') liveState.tunGrip = Number(o[0]);
           else liveState.balletMode = o[0];
+          if (paused && activeScene) {
+            activeScene.update(0, { ...liveState, snap: true });
+            needsRender = true;
+          }
           btns.forEach((x, j) => x.setAttribute('aria-pressed', j === idx ? 'true' : 'false'));
           note.textContent = D.notes[idx];
         });
@@ -264,8 +251,14 @@
         b.innerHTML = '<b>' + o[1] + '</b><span>' + o[2] + '</span>';
         b.setAttribute('aria-pressed', curVal() === o[0] ? 'true' : 'false');
         b.addEventListener('click', () => {
-          if (ctrlId === 'cavern') liveState.cavernMode = o[0];
-          else liveState.shaftMode = o[0];
+          if (ctrlId === 'cavern') {
+            liveState.cavernMode = o[0];
+            if (!userMoved && scenes) setCameraGoal(stopCamera(), false);
+          } else liveState.shaftMode = o[0];
+          if (paused && activeScene) {
+            activeScene.update(0, { ...liveState, still: true });
+            needsRender = true;
+          }
           btns.forEach((x, j) => x.setAttribute('aria-pressed', j === idx ? 'true' : 'false'));
         });
         tog.appendChild(b); return b;
@@ -305,6 +298,8 @@
         if (s.act !== act) return;
         const li = document.createElement('li');
         const b = document.createElement('button'); b.type = 'button';
+        b.setAttribute('aria-label', SC[s.id].short);
+        b.title = SC[s.id].short;
         if (i < curIdx) b.className = 'done';
         if (i === curIdx) b.setAttribute('aria-current', 'step');
         b.innerHTML = '<i></i><span>' + SC[s.id].short + '</span>';
@@ -331,6 +326,9 @@
     el.pause.textContent = paused ? U.play : U.pause;
     el.pause.setAttribute('aria-pressed', paused ? 'true' : 'false');
     el.reset.textContent = U.reset;
+    el.callouts.textContent = U.callouts;
+    el.callouts.hidden = !scenes || stop.scene === 'map';
+    el.labels.hidden = !el.callouts.hidden && !showLabels;
     el.langBtns.forEach((b) => b.setAttribute('aria-pressed', b.dataset.lang === MG.lang ? 'true' : 'false'));
 
     const actLabel = U[stop.act];
@@ -371,15 +369,16 @@
 
     buildStrip();
     MG.refreshLabels();
+    measureLabels = true;
   }
 
   /* ---- Stop Navigation with Ligurian Fog Wipe ---- */
-  let switching = false;
+  let wipeTimer;
   function go(idx, instant) {
     idx = MG.clamp(idx, 0, STOPS.length - 1);
-    const prevStop = STOPS[curIdx];
     const nextStop = STOPS[idx];
-    const diffScene = !prevStop || prevStop.scene !== nextStop.scene;
+    const displayedScene = osmMap && osmMap.isActive() ? 'map' : activeScene && activeScene.key;
+    const diffScene = displayedScene !== nextStop.scene;
     curIdx = idx;
 
     const applyStop = () => {
@@ -406,70 +405,95 @@
             L.on = (L.scene === nextStop.scene && L.set === nextStop.labels);
             if (!L.on) L.el.style.display = 'none';
           }
-          activeScene.update(0.016, liveState);
+          activeScene.update(0, liveState);
           liveState.snap = false;
         }
       }
       renderPanel();
     };
 
-    if (diffScene && !instant && !switching && scenes) {
-      switching = true;
+    // Only the most recent selection may finish a pending wipe.
+    clearTimeout(wipeTimer);
+    if (diffScene && !instant && scenes) {
       el.wipe.classList.add('on');
-      setTimeout(() => {
+      wipeTimer = setTimeout(() => {
         applyStop();
-        requestAnimationFrame(() => { el.wipe.classList.remove('on'); switching = false; });
+        el.wipe.classList.remove('on');
       }, 210);
     } else {
+      el.wipe.classList.remove('on');
       applyStop();
     }
   }
 
-  /* ---- 3D-Pinned Callout Projection (safe-clamped inside open stage) ---- */
+  /* ---- 3D-pinned callouts ---- */
   const projV = new T.Vector3();
+  let measureLabels = true;
   function projectLabels(w, h) {
-    if (osmMap && osmMap.isActive()) return;
     const wide = w > 860;
-    const minX = wide ? 430 : 12;
-    const maxX = w - 12;
-    const minY = 64;
-    const maxY = wide ? h - 104 : h - 16;
-    for (let i = 0; i < MG.labels.length; i++) {
-      const L = MG.labels[i];
-      if (!L.on || L.scene === 'osm-map') continue;
-      L.a.getWorldPosition(projV);
-      projV.project(camera);
-      if (projV.z > 1 || projV.z < -1) { L.el.style.display = 'none'; continue; }
-      const x = (projV.x * 0.5 + 0.5) * w;
-      const y = (-projV.y * 0.5 + 0.5) * h;
-      if (x < (wide ? 404 : 6) || x > w - 6 || y < 20 || y > h - (wide ? 96 : 8)) {
-        L.el.style.display = 'none'; continue;
+    const minX = wide ? 428 : 8, maxX = w - 8;
+    const minY = wide ? 64 : 48, maxY = h - (wide ? 100 : 8);
+    const scale = Math.min(1, (maxX - minX) / 720);
+    const labels = MG.labels.filter(l => l.on && l.scene !== 'osm-map');
+    if (measureLabels) {
+      for (const l of labels) {
+        l.el.style.display = 'block';
+        l.chip.style.maxWidth = Math.min(wide ? 278 : 155, (maxX - minX) * 0.43) + 'px';
       }
-      L.el.style.display = 'block';
-      L.el.style.transform = 'translate(' + x.toFixed(1) + 'px,' + y.toFixed(1) + 'px)';
-      const cw = L.chip.offsetWidth || 150;
-      const ch = L.chip.offsetHeight || 26;
-      let left = L.dx < 0 ? (x + L.dx - cw) : (x + L.dx);
-      let top = L.dy < 0 ? (y + L.dy - ch) : (y + L.dy);
-      if (left < minX && L.dx < 0) left = x + Math.abs(L.dx);
-      if (left + cw > maxX && L.dx >= 0) left = x - Math.abs(L.dx) - cw;
-      left = MG.clamp(left, minX, Math.max(minX, maxX - cw));
-      top = MG.clamp(top, minY, Math.max(minY, maxY - ch));
-      const rl = left - x;
-      const rt = top - y;
-      L.chip.style.left = rl.toFixed(1) + 'px';
-      L.chip.style.top = rt.toFixed(1) + 'px';
-      L.chip.style.transform = 'none';
-      const ex = rl > 0 ? rl : (rl + cw < 0 ? rl + cw : rl + cw * 0.5);
-      const ey = rt + ch * 0.5;
-      L.line.setAttribute('x2', ex.toFixed(1));
-      L.line.setAttribute('y2', ey.toFixed(1));
+      for (const l of labels) {
+        l.width = l.chip.offsetWidth;
+        l.height = l.chip.offsetHeight;
+      }
+      measureLabels = false;
+    }
+    const visible = labels.filter(l => {
+      projV.setFromMatrixPosition(l.a.matrixWorld).project(camera);
+      l.x = (projV.x + 1) * w / 2;
+      l.y = (1 - projV.y) * h / 2;
+      const inside = Math.abs(projV.z) <= 1 && l.x > minX - 4 && l.x < maxX + 4 && l.y > 6 && l.y < maxY + 4;
+      l.el.style.display = inside ? 'block' : 'none';
+      return inside;
+    });
+    const placed = [];
+    for (const l of visible) {
+      const { x, y, width, height } = l;
+      const dx = l.dx * scale, dy = l.dy * scale;
+      const left = dx < 0 ? x + dx - width : x + dx;
+      const top = dy < 0 ? y + dy - height : y + dy;
+      // Try the authored offset first, then the opposite side and nearby free rows.
+      let best = Infinity, bx, by;
+      const rows = [top, y - height - 12, y + 12, ...placed.flatMap(b => [b.top - height - 5, b.bottom + 5]),
+        ...visible.flatMap(p => [p.y - height - 8, p.y + 8])];
+      candidates: for (const px of [left, 2 * x - left - width, x - width / 2, minX, maxX - width]) {
+        const a = MG.clamp(px, minX, maxX - width);
+        for (const py of rows) {
+          const b = MG.clamp(py, minY, maxY - height);
+          if (placed.some(r => a < r.right + 4 && a + width > r.left - 4 && b < r.bottom + 4 && b + height > r.top - 4)) continue;
+          if (visible.some(p => p.x > a - 7 && p.x < a + width + 7 && p.y > b - 7 && p.y < b + height + 7)) continue;
+          const cost = Math.abs(a - left) * 0.4 + Math.abs(b - top);
+          if (cost < best) { best = cost; bx = a; by = b; }
+          if (best === 0) break candidates;
+        }
+      }
+      if (best === Infinity) { l.el.style.display = 'none'; continue; }
+      placed.push({ left: bx, top: by, right: bx + width, bottom: by + height });
+      l.el.style.transform = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px)`;
+      l.chip.style.left = (bx - x).toFixed(1) + 'px';
+      l.chip.style.top = (by - y).toFixed(1) + 'px';
+      l.line.setAttribute('x2', (MG.clamp(x, bx, bx + width) - x).toFixed(1));
+      l.line.setAttribute('y2', (MG.clamp(y, by, by + height) - y).toFixed(1));
     }
   }
 
   /* ---- Controls & Live EN / IT Language Switch ---- */
   el.prev.addEventListener('click', () => go(curIdx - 1));
   el.next.addEventListener('click', () => go(curIdx + 1));
+  el.callouts.addEventListener('click', () => {
+    showLabels = !showLabels;
+    el.callouts.setAttribute('aria-pressed', String(showLabels));
+    el.labels.hidden = !showLabels;
+    measureLabels = true;
+  });
   el.pause.addEventListener('click', () => {
     paused = !paused;
     const U = MG_I18N.UI[MG.lang];
@@ -478,7 +502,7 @@
   });
   el.reset.addEventListener('click', () => {
     if (osmMap && osmMap.isActive()) osmMap.resetView();
-    else setCameraGoal(STOPS[curIdx].cam, false);
+    else if (scenes) setCameraGoal(stopCamera(), false);
   });
 
   function setLang(next) {
@@ -491,6 +515,7 @@
 
   window.addEventListener('keydown', (e) => {
     if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA')) return;
+    if (MG.inspectingSign() && e.key.toLowerCase() !== 'l') return;
     if (e.key === 'ArrowRight') go(curIdx + 1);
     else if (e.key === 'ArrowLeft') go(curIdx - 1);
     else if (e.key === ' ') { e.preventDefault(); el.pause.click(); }
@@ -498,31 +523,27 @@
     else if (e.key === 'l' || e.key === 'L') setLang(MG.lang === 'en' ? 'it' : 'en');
   });
 
-  /* ---- Resize & Optical Centering (offset 3D center into open canvas right of #panel!) ---- */
+  /* Fit the authored camera frame into the space between the panel, toolbar and timeline. */
   let viewW = 1, viewH = 1;
+  function fitCamera() {
+    const wide = viewW > 860;
+    const left = wide ? 416 : 0, bottom = wide ? 92 : 0, top = wide ? 60 : 46;
+    const openH = Math.max(1, viewH - top - bottom);
+    camera.zoom = Math.min(openH, (viewW - left) / frameAspect) / viewH;
+    camera.setViewOffset(viewW, viewH, -left / 2, (bottom - top) / 2, viewW, viewH);
+  }
   function resize() {
     const r = el.view.getBoundingClientRect();
     viewW = Math.max(1, r.width); viewH = Math.max(1, r.height);
     if (renderer && camera) {
       renderer.setSize(viewW, viewH, false);
-      const wide = window.innerWidth > 860;
-      const panelW = wide ? 416 : 0;
-      const barH = wide ? 92 : 0;
-      const openW = Math.max(240, viewW - panelW);
-      const openH = Math.max(240, viewH - barH);
-      // Widen vertical FOV slightly when open viewport is narrow (portrait split-pane) so wide scenes never clip!
-      const openAspect = openW / openH;
-      camera.fov = openAspect < 1.0 ? MG.clamp(40 / Math.max(0.58, openAspect), 40, 62) : 40;
-      camera.aspect = viewW / viewH;
-      if (wide) {
-        camera.setViewOffset(viewW, viewH, -panelW * 0.5, barH * 0.5, viewW, viewH);
-      } else {
-        camera.clearViewOffset();
-      }
-      camera.updateProjectionMatrix();
+      fitCamera();
+      measureLabels = true;
     }
   }
   window.addEventListener('resize', resize);
+  el.gl.addEventListener('webglcontextrestored', () => { needsRender = true; });
+  window.addEventListener('galletto-loaded', () => { needsRender = true; });
   resize();
 
   go(0, true);
@@ -532,24 +553,31 @@
       requestAnimationFrame(tick);
       const dt = Math.min(0.05, (now - lastT) / 1000);
       lastT = now;
+      if (MG.inspectingSign()) return;
 
       if (osmMap && osmMap.isActive()) {
         osmMap.update(dt, viewW, viewH, paused);
       } else {
+        const still = paused || liveState.hillMode === 'closed1995';
+        if (still && tween === 1 && !needsRender && !measureLabels) return;
+        needsRender = false;
         if (tween < 1 && !userMoved) {
           tween = Math.min(1, tween + dt / tweenDur);
           const k = tween * tween * (3 - 2 * tween);
           camP.lerpVectors(fromP, toP, k);
           camT.lerpVectors(fromT, toT, k);
+          frameAspect = MG.lerp(fromAspect, toAspect, k);
+          fitCamera();
         }
         camera.position.copy(camP);
         camera.lookAt(camT);
 
-        if (!paused) activeScene.update(dt, liveState);
+        if (!still) activeScene.update(dt, liveState);
         if (meterUpdater) meterUpdater();
 
         renderer.render(activeScene.scene, camera);
-        projectLabels(viewW, viewH);
+        if (showLabels) projectLabels(viewW, viewH);
+        else measureLabels = false;
       }
     }
     requestAnimationFrame(tick);

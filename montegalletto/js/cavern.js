@@ -31,7 +31,8 @@
     scene.add(new T.HemisphereLight(0xe4edf5, 0x4c4842, 0.58));
     const key = new T.DirectionalLight(0xfff5e4, 1.15);
     key.position.set(-4, 18, 16); key.castShadow = true;
-    key.shadow.mapSize.set(2048, 2048);
+    const shadowSize = window.innerWidth <= 860 ? 1024 : 2048;
+    key.shadow.mapSize.set(shadowSize, shadowSize);
     const sc = key.shadow.camera; sc.left = -18; sc.right = 18; sc.bottom = -12; sc.top = 14; sc.near = 2; sc.far = 55;
     key.shadow.bias = -0.0005; scene.add(key);
 
@@ -49,19 +50,21 @@
 
     /* ---- Cavern architecture (cutaway on +z side) ---- */
     // Cavern concrete floor & lift pit recess beneath x = 4.2..9.4
-    MG.box(19, 0.5, 9.6, floorMat, staticG, -5.0, -0.3, 0, 2);
+    MG.box(19.5, 0.5, 9.6, floorMat, staticG, -4.75, -0.3, 0, 2);
     MG.box(8.5, 0.4, 9.6, MG.mat(0x2a2f35), staticG, 7.2, -1.35, 0, 2); // shaft pit floor
-    MG.box(0.5, 1.2, 9.6, concMat, staticG, 4.15, -0.75, 0, 2);        // pit edge curb
+    MG.box(0.5, 1.2, 9.6, concMat, staticG, 4.75, -0.75, 0, 2);
     // Back cavern concrete wall & rock surround (z = -4.6)
     MG.box(27, 6.2, 0.4, concMat, staticG, 0.2, 2.8, -4.6, 2);
     MG.box(28, 7.6, 1.8, rockMat, staticG, 0.2, 3.2, -5.6, 2);
     // Back shaft wall rising high into the circular vertical shaft (open toward +z & -x cavern entry!)
     const shaftBack = new T.CylinderGeometry(3.45, 3.45, 14, 30, 1, true, Math.PI * 0.35, Math.PI * 0.95);
     MG.mesh(shaftBack, new T.MeshStandardMaterial({ map: concT, roughness: 0.9, side: T.DoubleSide }), staticG, 6.8, 6.2, 0, 2);
-    // Cavern ceiling beam & industrial light fixtures
-    MG.box(18, 0.35, 9.4, concMat, staticG, -4.6, 5.65, 0, 2);
+    // Cut the roof back to the far wall so the fork is visible from above.
+    MG.box(18, 0.35, 0.8, concMat, staticG, -4.6, 5.65, -4.1, 2);
     for (let x = -11; x <= 2; x += 4.2) {
-      [-2.2, 2.2].forEach((z) => MG.box(1.9, 0.08, 0.22, ledMat, staticG, x, 5.42, z, 0));
+      MG.box(0.22, 5.5, 0.22, concMat, staticG, x - 1.4, 2.7, -4.3, 2);
+      MG.box(2.05, 0.18, 0.32, steelMat, staticG, x, 5.38, -3.92, 2);
+      MG.box(1.9, 0.08, 0.22, ledMat, staticG, x, 5.27, -3.92, 0);
     }
     // Tunnel throat portal entering from Via Balbi on the left (x = -13.5)
     MG.box(1.2, 5.8, 3.2, rockMat, staticG, -13.2, 2.7, -3.1, 2);
@@ -80,7 +83,7 @@
       [-0.425, 0.425].forEach((rz) => {
         const pts = [];
         for (let i = 0; i <= 24; i++) {
-          const x = MG.lerp(-4.2, 4.35, i / 24);
+          const x = MG.lerp(-4.2, 5.15, i / 24);
           const z = forkZ(x, side);
           const yaw = forkYaw(x, side);
           pts.push(new T.Vector3(x + Math.sin(yaw) * rz, -0.01, z + Math.cos(yaw) * rz));
@@ -90,7 +93,7 @@
       });
       // curved sleepers
       for (let i = 0; i <= 11; i++) {
-        const x = MG.lerp(-3.8, 3.8, i / 11);
+        const x = MG.lerp(-3.8, 4.75, i / 11);
         const s = MG.box(0.15, 0.045, 1.32, steelMat, staticG, x, -0.045, forkZ(x, side), 2);
         s.rotation.y = forkYaw(x, side);
       }
@@ -102,13 +105,19 @@
     MG.box(0.55, 0.22, 0.42, safetyMat, staticG, -4.2, 0.08, 1.15, 3);
     MG.cyl(0.03, 1.0, 'z', steelMat, staticG, -4.2, 0.04, 0.6, 1, 8);
 
-    // Overhead 15 mm haulage cable returning around horizontal/vertical bullwheel at switch throat
-    MG.box(10.5, 0.14, 0.16, steelMat, staticG, -9.0, 3.24, 0, 1);
+    // The working strand stays over the grip; the return strand clears the cabin.
+    MG.box(10.5, 0.14, 0.16, steelMat, staticG, -9.0, 3.24, -0.42, 1);
     const retWheel = MG.sheave2(0.42, 0.14, [0], MG.paint(0x2a604f), MG.paint(0x2a604f), 6);
     retWheel.rotation.x = Math.PI / 2;
-    retWheel.position.set(-3.6, 2.98, 0);
+    retWheel.position.set(-3.6, 2.98, -0.42);
     scene.add(retWheel);
-    const boreRope = MG.ropeAlong([new T.Vector3(-14.0, 2.98, 0), new T.Vector3(-3.6, 2.98, 0)], 0.022, MG.ropeTex(0xc6ccd2), false);
+    const ropePath = [new T.Vector3(-14, 2.98, 0), new T.Vector3(-4, 2.98, 0)];
+    for (let i = 0; i <= 12; i++) {
+      const angle = i * Math.PI / 12;
+      ropePath.push(new T.Vector3(-3.6 + 0.42 * Math.sin(angle), 2.98, -0.42 + 0.42 * Math.cos(angle)));
+    }
+    ropePath.push(new T.Vector3(-4, 2.98, -0.84), new T.Vector3(-14, 2.98, -0.84));
+    const boreRope = MG.ropeAlong(ropePath, 0.022, MG.ropeTex(0xc6ccd2), false);
     scene.add(boreRope);
 
     // Vertical shaft guide columns for Platform 1 & Platform 2
@@ -129,12 +138,14 @@
     };
     const blueMotorMat = MG.paint(C.motorBlue, { roughness: 0.38 });
     const trackTyres1 = [], trackTyres2 = [];
+    let labelledTyre;
 
     const addTrackTyres = (side, arr) => {
-      const xs = [-2.5, -1.0, 0.5, 2.0, 3.35];
+      const xs = [-2.5, -1.0, 0.5, 2.0, 3.35, 4.6];
       xs.forEach((x) => {
         const cz = forkZ(x, side), yaw = forkYaw(x, side);
         [-1, 1].forEach((s) => {
+          if (s === -side && Math.abs(cz) < 1.17) return;
           // Tyre mounted at floor/track level (y = 0.34) right outside the bogie's rub-rail (offset ±0.98)
           const off = s * 1.00;
           const tx = x + Math.sin(yaw) * off;
@@ -146,6 +157,7 @@
           const wheel = MG.buildTyre(0.17, 0.10, tyreMats);
           wheel.position.y = 0.34;
           holder.add(wheel);
+          if (side === 1 && s === 1 && x === 2) labelledTyre = wheel;
           arr.push({ w: wheel, dir: -s }); // left/right tyres counter-rotate to drive cabin in +x
         });
       });
@@ -173,8 +185,8 @@
         g.add(ty); platTyres.push(ty);
       });
       // Wheel-lock chock clamps at ends of platform rails (pop up when cabin locks in!)
-      const chockL = MG.box(0.16, 0.14, 0.98, safetyMat, g, -1.36, 0.02, 0, 1);
-      const chockR = MG.box(0.16, 0.14, 0.98, safetyMat, g, 1.36, 0.02, 0, 1);
+      const chockL = MG.box(0.16, 0.14, 0.98, safetyMat, g, -1.06, 0.02, 0, 1);
+      const chockR = MG.box(0.16, 0.14, 0.98, safetyMat, g, 1.06, 0.02, 0, 1);
       // Hoist ropes extending up into the vertical shaft
       const ropes = [-0.18, 0.18].map((rz) => MG.cyl(0.024, 14, 'y', MG.metal(0xb0b8c0), g, 0, 10.2, rz, 0, 8));
       return {
@@ -194,22 +206,19 @@
 
     /* ---- Bilingual 3D labels (matching MG_I18N.LABELS) ---- */
     const L = (set, key, x, y, z, dx, dy, par) => MG.label('cavern', set, key, par || scene, x, y, z, dx, dy);
-    L('fork', 'cav_single', -9.2, 1.4, 0, -28, -42);
-    L('fork', 'cav_fork', -1.8, 0.2, 0.4, -20, 52);
-    L('fork', 'cav_tyres', 2.0, 0.36, 2.85, 34, 40);
-    L('fork', 'cav_lift1', 6.8, 3.25, 1.85, 34, -36, plat1.g);
-
-    L('handoff', 'cav_tyres', 2.0, 0.36, 2.85, -18, 52);
-    L('handoff', 'cav_lock', 5.65, 0.25, 2.35, -24, 48);
-    L('handoff', 'cav_lift1', 6.8, 3.25, 1.85, 34, -36, plat1.g);
-    L('handoff', 'cav_lift2', 6.8, 3.25, -1.85, 22, -46, plat2.g);
-
-    L('h2004', 'cav_lift1', 6.8, 3.25, 1.85, 34, -36, plat1.g);
-    L('h2004', 'cav_lift2', 6.8, 3.25, -1.85, 22, -46, plat2.g);
-    L('h2004', 'cav_tyres', 0.5, 0.36, 2.8, -22, 50);
+    L('fork', 'cav_single', -8.3, 0.03, 0.425, -28, -68);
+    L('fork', 'cav_fork', -4.2, 0.19, 1.15, -26, 42);
+    // Use the actual tyre centres and platform-local coordinates, not a second world offset.
+    for (const set of ['fork', 'handoff', 'h2004']) {
+      L(set, 'cav_tyres', 0, 0.06, 0, set === 'fork' ? 36 : -28, 56, labelledTyre);
+      L(set, 'cav_lift1', 0, 3.22, 1.15, 34, -34, plat1.g);
+      if (set !== 'fork') L(set, 'cav_lift2', -1.62, 3.22, -1.1, -36, -42, plat2.g);
+    }
+    L('handoff', 'cav_lock', 0, 0.07, 0.42, 24, 44, plat1.chockL);
 
     /* ---- Choreography state ---- */
-    let cyc = 0, phase1 = 'tyres_in', phase2 = 'tyres_out', t = 0;
+    let cyc = 0, phase1 = 'tyres_in', phase2 = 'tyres_out', t = 0, mode;
+    const intervals = { arrive: [0, 3.5], tyres: [3.5, 9.2], depart: [9.2, 14] };
 
     function placeCabin(cab, x, side, y) {
       cab.group.position.set(x, y, forkZ(x, side));
@@ -223,41 +232,54 @@
       update(dt, st) {
         t += dt;
         const cm = st.cavernMode || 'auto';
-        if (cm === 'auto') {
-          cyc = (cyc + dt) % 14.0;
-        } else if (cm === 'arrive') {
-          cyc = (cyc + dt * 0.85) % 3.5;
-        } else if (cm === 'tyres') {
-          cyc = 3.6 + ((t * 0.9) % 5.4);
-        } else if (cm === 'depart') {
-          cyc = 9.2 + ((t * 0.9) % 4.6);
+        const range = intervals[cm];
+        const restart = st.snap || cm !== mode;
+        if (restart) {
+          mode = cm;
+          if (range) cyc = st.still ? (range[0] + range[1]) / 2 : range[0];
+          else cyc = st.hi === 'tyres' ? 5.2 : 1.5;
         }
+        const prev = cyc;
+        if (range) {
+          cyc = range[0] + ((cyc - range[0] + dt) % (range[1] - range[0]));
+        } else {
+          cyc = (cyc + dt) % 28;
+        }
+        // Reverse the same paths on the return leg, keeping each cabin on its own line.
+        const returning = cyc >= 14;
+        const time = returning ? 28 - cyc : cyc;
 
-        let x1 = -11, y1 = 0, g1 = 1, lock1 = false, spin1 = 0, t1Dir = 0;
-        let x2 = 6.8, y2 = 6.0, g2 = 0, lock2 = true, spin2 = 0, t2Dir = 0;
+        let x1, y1 = 0, g1, lock1 = false, spin1 = 0;
+        let x2, y2 = 0, g2, lock2 = false, spin2 = 0;
 
-        if (cyc < 3.5) {
-          const u = MG.smooth(0, 3.5, cyc);
+        if (time < 3.5) {
+          const u = MG.smooth(0, 3.5, time);
           x1 = MG.lerp(-11.5, -3.4, u); y1 = 0;
           g1 = u < 0.72 ? 1 : MG.lerp(1, 0, (u - 0.72) / 0.28);
-          spin1 = dt * 2.2;
-          x2 = 6.8; y2 = MG.lerp(6.8, 0, u); g2 = 0; lock2 = u < 0.9;
-          phase1 = 'approach'; phase2 = 'descend';
-        } else if (cyc < 9.2) {
-          const u = MG.smooth(3.5, 9.2, cyc);
-          x1 = MG.lerp(-3.4, 6.8, u); y1 = 0; g1 = 0; spin1 = dt * 1.4; t1Dir = 1;
-          x2 = MG.lerp(6.8, -3.6, u); y2 = 0; g2 = u > 0.88 ? (u - 0.88) / 0.12 : 0; spin2 = -dt * 1.4; t2Dir = -1;
-          lock1 = u > 0.94; lock2 = false;
-          phase1 = u > 0.92 ? 'lock' : 'tyres_in';
-          phase2 = u > 0.86 ? 'clamp' : 'tyres_out';
+          x2 = 6.8; y2 = MG.lerp(6.8, 0, u); g2 = 0; lock2 = true;
+          phase1 = returning ? 'tunnel' : 'approach';
+          phase2 = returning ? 'ascend' : 'descend';
+        } else if (time < 9.2) {
+          const u = MG.smooth(3.75, 8.95, time);
+          x1 = MG.lerp(-3.4, 6.8, u); g1 = 0;
+          x2 = MG.lerp(6.8, -3.6, u); y2 = 0; g2 = MG.smooth(0.94, 1, u);
+          lock1 = time >= 9.05; lock2 = time <= 3.65;
+          phase1 = lock1 ? 'lock' : returning ? 'tyres_out' : 'tyres_in';
+          phase2 = returning ? 'tyres_in' : 'tyres_out';
+          if (lock2) phase2 = 'lock';
+          else if (g2 > 0 && !returning) phase2 = 'clamp';
         } else {
-          const u = MG.smooth(9.2, 14.0, cyc);
+          const u = MG.smooth(9.2, 14.0, time);
           x1 = 6.8; y1 = MG.lerp(0, 6.8, u); g1 = 0; lock1 = true;
-          x2 = MG.lerp(-3.6, -12.0, u); y2 = 0; g2 = 1; spin2 = -dt * 3.0;
-          phase1 = u < 0.18 ? 'lock' : 'ascend';
-          phase2 = 'tunnel';
+          x2 = MG.lerp(-3.6, -12.0, u); y2 = 0; g2 = 1;
+          phase1 = returning ? 'descend' : 'ascend';
+          phase2 = returning ? 'approach' : 'tunnel';
         }
 
+        if (!restart && !(range && prev > cyc)) {
+          spin1 = x1 - cab1.group.position.x;
+          spin2 = x2 - cab2.group.position.x;
+        }
         placeCabin(cab1, x1, 1, y1); cab1.setGrip(g1); cab1.setDoors(0); cab1.spin(spin1);
         placeCabin(cab2, x2, -1, y2); cab2.setGrip(g2); cab2.setDoors(0); cab2.spin(spin2);
 
@@ -265,16 +287,18 @@
         plat2.g.position.y = y2; plat2.setLock(lock2);
 
         // Spin track-level red-hubbed tyres & platform tyres whenever cabins are in the tyre zone
-        const ts1 = t1Dir ? t1Dir * dt * 6.5 : dt * 1.2;
-        const ts2 = t2Dir ? t2Dir * dt * 6.5 : -dt * 1.2;
+        const transfer = time >= 3.5 && time < 9.2;
+        const ts1 = transfer ? spin1 / 0.17 : 0;
+        const ts2 = transfer ? spin2 / 0.17 : 0;
         for (let i = 0; i < trackTyres1.length; i++) trackTyres1[i].w.rotation.y += ts1 * trackTyres1[i].dir;
         for (let i = 0; i < trackTyres2.length; i++) trackTyres2[i].w.rotation.y += ts2 * trackTyres2[i].dir;
-        for (let i = 0; i < plat1.platTyres.length; i++) plat1.platTyres[i].rotation.y += t1Dir * dt * 6.5;
-        for (let i = 0; i < plat2.platTyres.length; i++) plat2.platTyres[i].rotation.y += t2Dir * dt * 6.5;
+        for (const tyre of plat1.platTyres) tyre.rotation.y += ts1;
+        for (const tyre of plat2.platTyres) tyre.rotation.y += ts2;
 
         // Spin return bullwheel & advance overhead haulage rope
-        MG.ropeAdvance(boreRope, dt * 3.2);
-        retWheel.rotation.z -= dt * 4.5;
+        const travel = time < 3.5 ? spin1 : time >= 9.2 ? spin2 : 0;
+        MG.ropeAdvance(boreRope, travel);
+        retWheel.rotation.z -= travel / 0.42;
 
         // Subtle pulse on red hubs during tyre handoff stop
         const p = 0.5 + 0.5 * Math.sin(t * 4);

@@ -26,15 +26,16 @@
   };
 
   MG.sky = function (scene, fogHex, zenHex) {
-    const g = new T.SphereGeometry(700, 40, 20), p = g.attributes.position, col = new Float32Array(p.count * 3);
+    const radius = 250; // Inside the tour camera's far plane, even when zoomed out.
+    const g = new T.SphereGeometry(radius, 40, 20), p = g.attributes.position, col = new Float32Array(p.count * 3);
     const hor = MG.lin(fogHex), zen = MG.lin(zenHex === undefined ? 0x82a7c7 : zenHex), c = new T.Color();
     for (let i = 0; i < p.count; i++) {
-      const t = p.getY(i) / 700;
+      const t = p.getY(i) / radius;
       c.copy(hor); if (t > 0.02) c.lerp(zen, MG.smooth(0.02, 0.62, t));
       col[i * 3] = c.r; col[i * 3 + 1] = c.g; col[i * 3 + 2] = c.b;
     }
     g.setAttribute('color', new T.BufferAttribute(col, 3));
-    const m = new T.Mesh(g, new T.MeshBasicMaterial({ vertexColors: true, side: T.BackSide, fog: false, depthWrite: false }));
+    const m = new T.Mesh(g, new T.MeshBasicMaterial({ vertexColors: true, side: T.BackSide, fog: false, depthWrite: false, toneMapped: false }));
     m.renderOrder = -10; m.frustumCulled = false; scene.add(m);
     if (MG.envTex) scene.environment = MG.envTex;
     return m;
@@ -44,7 +45,7 @@
     scene.add(new T.HemisphereLight(0xedf5fa, 0x918574, 0.28));
     const sun = new T.DirectionalLight(0xfff1d6, intensity || 1.1);
     sun.position.set(pos[0], pos[1], pos[2]); sun.castShadow = true;
-    const ms = MG.small ? 2048 : 4096; sun.shadow.mapSize.set(ms, ms);
+    const ms = window.innerWidth <= 860 ? 1024 : 2048; sun.shadow.mapSize.set(ms, ms);
     const sc = sun.shadow.camera;
     sc.left = box[0]; sc.right = box[1]; sc.bottom = box[2]; sc.top = box[3]; sc.near = 4; sc.far = far || 140;
     sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.025; sun.shadow.radius = 2.5;

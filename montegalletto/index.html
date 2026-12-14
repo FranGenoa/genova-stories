@@ -112,7 +112,7 @@ h1 .yr { display: block; font: 700 14.5px/1.3 var(--display); color: var(--navy)
 .tools button { padding: 7px 12px; font-size: 13px; font-weight: 600; background: rgba(246, 243, 235, .92); border: 1px solid var(--rule); border-radius: 3px; box-shadow: 0 2px 8px rgba(23, 35, 44, .08); }
 .lang { display: inline-flex; border: 1px solid var(--rule); border-radius: 3px; overflow: hidden; background: rgba(246, 243, 235, .92); box-shadow: 0 2px 8px rgba(23, 35, 44, .08); }
 .lang button { border: 0; border-radius: 0; box-shadow: none; background: transparent; padding: 7px 10px; font-size: 12.5px; letter-spacing: .05em; }
-.lang button[aria-pressed="true"] { background: var(--ink); color: var(--paper); }
+.lang button[aria-pressed="true"], #callouts[aria-pressed="true"] { background: var(--ink); color: var(--paper); }
 
 /* bottom transit line */
 #line { position: absolute; left: 0; right: 0; bottom: 0; height: 92px; z-index: 9; padding: 0 20px; background: var(--paper); border-top: 1px solid var(--rule); }
@@ -158,6 +158,10 @@ h1 .yr { display: block; font: 700 14.5px/1.3 var(--display); color: var(--navy)
   .tools { right: 10px; top: 10px; gap: 6px; }
   .tools button { padding: 6px 8px; font-size: 12px; }
   .lab span { font-size: 10.5px; padding: 2px 5px; white-space: normal; width: max-content; max-width: 155px; }
+}
+@media (max-width: 350px) {
+  .tools { right: 6px; gap: 4px; }
+  .tools button { padding-inline: 5px; }
 }
 /* Clickable 3D callout chips & Galletto 3D Inspector Modal */
 .lab span.click {
@@ -233,6 +237,7 @@ h1 .yr { display: block; font: 700 14.5px/1.3 var(--display); color: var(--navy)
         <button type="button" data-lang="en" aria-pressed="true">EN</button>
         <button type="button" data-lang="it" aria-pressed="false">IT</button>
       </div>
+      <button type="button" id="callouts" aria-controls="labels" aria-pressed="true">Labels</button>
       <button type="button" id="pause" aria-pressed="false">Pause</button>
       <button type="button" id="reset">Reset view</button>
     </div>

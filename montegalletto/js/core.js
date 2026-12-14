@@ -97,6 +97,50 @@ window.MG = {};
   MG.smooth = (a, b, v) => { const t = MG.clamp((v - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
   MG.approach = (cur, target, rate, dt) => cur + (target - cur) * Math.min(1, rate * dt);
 
+  // A second pointer changes orbit into pinch; lifting it must not register a tap.
+  MG.orbitControls = (canvas, rotate, zoom, tap, hover) => {
+    const pointers = new Map();
+    let start = null;
+    canvas.addEventListener('pointerdown', (e) => {
+      canvas.setPointerCapture(e.pointerId);
+      pointers.set(e.pointerId, e);
+      start = pointers.size === 1 ? e : null;
+      canvas.classList.add('drag');
+      canvas.style.cursor = '';
+    });
+    canvas.addEventListener('pointermove', (e) => {
+      const prev = pointers.get(e.pointerId);
+      if (!prev) {
+        if (hover && !pointers.size) canvas.style.cursor = hover(e) ? 'pointer' : '';
+        return;
+      }
+      pointers.set(e.pointerId, e);
+      if (pointers.size === 1) {
+        if (start && Math.hypot(e.clientX - start.clientX, e.clientY - start.clientY) < 4) return;
+        start = null;
+        rotate(e.clientX - prev.clientX, e.clientY - prev.clientY);
+      } else if (pointers.size === 2) {
+        const [a, b] = pointers.values();
+        const other = a === e ? b : a;
+        const distance = p => Math.max(1, Math.hypot(p.clientX - other.clientX, p.clientY - other.clientY));
+        zoom(distance(prev) / distance(e));
+      }
+    });
+    function end(e) {
+      if (!pointers.delete(e.pointerId)) return;
+      if (!pointers.size) canvas.classList.remove('drag');
+      if (tap && start && e.type === 'pointerup') tap(e);
+      start = null;
+    }
+    canvas.addEventListener('pointerup', end);
+    canvas.addEventListener('pointercancel', end);
+    canvas.addEventListener('lostpointercapture', end);
+    canvas.addEventListener('wheel', (e) => {
+      e.preventDefault();
+      zoom(Math.exp(MG.clamp(e.deltaY * 0.001, -0.25, 0.25)));
+    }, { passive: false });
+  };
+
   // Wire-rope texture with helical strands
   MG.ropeTex = (tintHex) => {
     const base = new T.Color(tintHex === undefined ? 0xa3aab0 : tintHex);
@@ -193,13 +237,12 @@ window.MG = {};
     const el = document.createElement('div');
     el.className = 'lab';
     dx = dx === undefined ? 34 : dx; dy = dy === undefined ? -30 : dy;
-    if (window.innerWidth < 700) { dx = Math.round(dx * 0.5); dy = Math.round(dy * 0.55); }
     el.innerHTML = '<svg width="2" height="2"><line x1="0" y1="0" x2="' + dx + '" y2="' + dy + '"/></svg><i></i><span></span>';
     const chip = el.querySelector('span');
     const line = el.querySelector('line');
     chip.textContent = MG.tLabel(key);
-    chip.style.left = dx + 'px'; chip.style.top = dy + 'px';
-    chip.style.transform = 'translate(' + (dx < 0 ? '-100%' : '0') + ',' + (dy < 0 ? '-100%' : '0') + ')';
+    chip.style.whiteSpace = 'normal';
+    chip.style.width = 'max-content';
     document.getElementById('labels').appendChild(el);
     const L = { scene: sceneKey, set, key, a, el, chip, line, dx, dy, on: false };
     MG.labels.push(L);

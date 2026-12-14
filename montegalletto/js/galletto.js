@@ -108,54 +108,62 @@
     });
   }
 
-  // Extruded cut-steel crowing rooster (galletto) + outer vertical stanchion silhouette
+  // The eye and the larger opening in the bracket are both pierced through the steel.
   function buildRoosterGeo() {
     const s = new T.Shape();
-    // Outer head-post & rooster contour (origin at center of circular cutout hole)
-    s.moveTo(-0.24, -0.44);
-    s.lineTo(-0.07, -0.44);
-    s.lineTo(-0.07, -0.22);
-    // Curve up around the cutout neck into the rooster's arched breast
-    s.quadraticCurveTo(0.16, -0.18, 0.14, 0.02);
-    s.quadraticCurveTo(0.10, 0.12, 0.02, 0.17);
-    // Sweep out into the rounded rear back & upper wing curve
-    s.bezierCurveTo(0.14, 0.24, 0.26, 0.22, 0.30, 0.10);
-    s.quadraticCurveTo(0.32, 0.28, 0.22, 0.42);
-    s.quadraticCurveTo(0.12, 0.50, 0.04, 0.50);
-    // Wattle + open crowing beak facing right (+x)
-    s.lineTo(0.08, 0.58);
-    s.lineTo(0.20, 0.64); // lower beak tip
-    s.lineTo(0.09, 0.66); // open mouth notch
-    s.lineTo(0.22, 0.75); // upper beak tip
-    s.lineTo(0.06, 0.76);
-    // Jagged multi-point heraldic rooster comb (crest)
-    s.lineTo(0.07, 0.88);
-    s.lineTo(-0.01, 0.80);
-    s.lineTo(-0.04, 0.96); // tall central spike
-    s.lineTo(-0.10, 0.83);
-    s.lineTo(-0.18, 0.92);
-    s.lineTo(-0.17, 0.78);
-    s.lineTo(-0.26, 0.80);
-    s.lineTo(-0.19, 0.68);
-    s.lineTo(-0.26, 0.61); // back comb feather
-    s.lineTo(-0.15, 0.56);
-    // Back of neck sweeping smoothly into the top horizontal sign beam
-    s.quadraticCurveTo(-0.16, 0.42, -0.10, 0.28);
-    s.lineTo(-0.24, 0.24);
+    s.moveTo(-0.24, -0.43);
+    s.lineTo(-0.105, -0.43);
+    s.lineTo(-0.105, -0.145);
+    s.lineTo(0, -0.145);
+    s.bezierCurveTo(0.176, -0.145, 0.197, 0.112, 0.025, 0.145);
+    // Diagonal cut above the red disc, then the breast and throat.
+    s.lineTo(0.139, 0.327);
+    s.lineTo(0.132, 0.288);
+    s.quadraticCurveTo(0.233, 0.252, 0.279, 0.163);
+    s.bezierCurveTo(0.335, 0.323, 0.235, 0.458, 0.088, 0.478);
+    s.quadraticCurveTo(0.052, 0.484, 0.050, 0.52);
+    s.bezierCurveTo(0.087, 0.501, 0.101, 0.543, 0.079, 0.58);
+    // Two curved mandibles separated by a deep, open notch.
+    s.bezierCurveTo(0.093, 0.625, 0.169, 0.615, 0.191, 0.693);
+    s.quadraticCurveTo(0.136, 0.657, 0.077, 0.658);
+    s.bezierCurveTo(0.116, 0.719, 0.167, 0.749, 0.214, 0.742);
+    s.quadraticCurveTo(0.164, 0.788, 0.093, 0.759);
+    // The comb sweeps back from small teeth into a rounded rear lobe.
+    s.quadraticCurveTo(0.095, 0.803, 0.077, 0.835);
+    s.lineTo(0.065, 0.817);
+    s.lineTo(0.055, 0.849);
+    s.lineTo(0.039, 0.824);
+    s.lineTo(0.035, 0.87);
+    s.lineTo(0.009, 0.842);
+    s.lineTo(0.006, 0.902);
+    s.lineTo(-0.029, 0.858);
+    s.quadraticCurveTo(-0.039, 0.905, -0.068, 0.955);
+    s.quadraticCurveTo(-0.093, 0.899, -0.097, 0.845);
+    s.quadraticCurveTo(-0.137, 0.868, -0.168, 0.865);
+    s.quadraticCurveTo(-0.148, 0.835, -0.145, 0.796);
+    s.lineTo(-0.206, 0.803);
+    s.lineTo(-0.164, 0.743);
+    s.quadraticCurveTo(-0.198, 0.748, -0.24, 0.736);
+    s.lineTo(-0.203, 0.674);
+    s.lineTo(-0.248, 0.666);
+    s.bezierCurveTo(-0.217, 0.583, -0.156, 0.572, -0.103, 0.651);
+    s.bezierCurveTo(-0.116, 0.547, -0.214, 0.491, -0.107, 0.333);
+    s.lineTo(-0.24, 0.31);
     s.closePath();
 
-    // Circular cutout hole right beneath the rooster's chest (exact match to photo!)
-    const hole = new T.Path();
-    hole.absarc(0.0, 0.0, 0.075, 0, Math.PI * 2, true);
-    s.holes.push(hole);
+    for (const [x, y, r] of [[0, 0, 0.062], [0.017, 0.68, 0.016]]) {
+      const hole = new T.Path();
+      hole.absarc(x, y, r, 0, Math.PI * 2, true);
+      s.holes.push(hole);
+    }
 
     const geo = new T.ExtrudeGeometry(s, {
       depth: 0.042,
       bevelEnabled: true,
-      bevelThickness: 0.006,
-      bevelSize: 0.005,
+      bevelThickness: 0.003,
+      bevelSize: 0.002,
       bevelSegments: 2,
-      curveSegments: 18
+      curveSegments: 10
     });
     geo.translate(0, 0, -0.021);
     return geo;
@@ -164,14 +172,14 @@
   // Semicircular crimson steel tail / pulley-wheel disk wrapping behind the rooster
   function buildTailDiskGeo() {
     const s = new T.Shape();
-    s.absarc(0, 0, 0.31, -Math.PI * 0.56, Math.PI * 0.42, false);
-    s.absarc(0, 0, 0.145, Math.PI * 0.42, -Math.PI * 0.56, true);
+    s.absarc(0, 0, 0.32, -Math.PI * 0.59, Math.PI * 0.4, false);
+    s.absarc(0, 0, 0.105, Math.PI * 0.4, -Math.PI * 0.59, true);
     s.closePath();
     const geo = new T.ExtrudeGeometry(s, {
       depth: 0.028,
       bevelEnabled: true,
-      bevelThickness: 0.004,
-      bevelSize: 0.004,
+      bevelThickness: 0.003,
+      bevelSize: 0.003,
       bevelSegments: 2,
       curveSegments: 24
     });
@@ -186,7 +194,7 @@
     const tTex = topBarTex();
     const aTex = amtPlateTex();
     shared = {
-      slate: MG.metal(0x28363c, { roughness: 0.44, metalness: 0.62 }),
+      slate: MG.metal(0x354c61, { roughness: 0.65, metalness: 0.20 }),
       crimson: MG.paint(0x993a3a, { roughness: 0.42 }),
       bolt: MG.metal(0xd5dce2, { roughness: 0.24, metalness: 0.88 }),
       cable: MG.metal(0x454e56, { roughness: 0.38, metalness: 0.78 }),
@@ -209,7 +217,6 @@
     const inst = glbTemplate.clone(true);
     const hideStay = opts && opts.stay === false;
     inst.traverse((o) => {
-      o.userData.galletto = true;
       if (hideStay && o.name && /Stay|Turnbuckle|Anchor/i.test(o.name)) {
         o.visible = false;
       }
@@ -238,6 +245,7 @@
             const w = glbWaiters.shift();
             cloneGlbInto(w.holder, w.opts);
           }
+          window.dispatchEvent(new Event('galletto-loaded'));
         },
         undefined,
         () => {
@@ -305,9 +313,9 @@
     });
 
     // 7. Iconic cut-steel Galletto (rooster) + crimson semicircular pulley/tail disk at outer tip!
-    const tip = MG.group(g, 1.98, 0.08, 0);
+    const tip = MG.group(g, 1.98, 0.09, 0);
     MG.mesh(S.roosterGeo, S.slate, tip, 0, 0, 0, 3);
-    MG.mesh(S.tailGeo, S.crimson, tip, 0.01, -0.01, -0.008, 3);
+    MG.mesh(S.tailGeo, S.crimson, tip, 0, 0, -0.004, 3);
 
     // 8. Diagonal steel tension stay cable + silver turnbuckle clevis
     if (opts.stay !== false) {
@@ -324,8 +332,6 @@
       MG.box(0.06, 0.14, 0.10, S.slate, g, 0.03, 1.72, 0, 1);
     }
 
-    // Tag every mesh for click raycasting in the main 3D scenes
-    g.traverse((o) => { o.userData.galletto = true; });
     requestGlb(g, opts);
     return g;
   };
@@ -334,7 +340,9 @@
   let modalEl = null, canvasEl = null, titleEl = null, descEl = null, hintEl = null, closeBtn = null, resetBtn = null;
   let mRen = null, mScene = null, mCam = null, mSign = null, rafId = 0, isOpen = false;
   let yaw = 0.34, pitch = 0.12, dist = 3.6, tYaw = 0.34, tPitch = 0.12, tDist = 3.6;
-  let dragging = false, lx = 0, ly = 0, idleTime = 0, userOrbited = false;
+  let idleTime = 0, userOrbited = false;
+  let previousFocus;
+  MG.inspectingSign = () => isOpen;
 
   function updateModalCopy() {
     if (!modalEl) return;
@@ -413,25 +421,13 @@
     mCam = new T.PerspectiveCamera(34, 1.5, 0.1, 40);
 
     // Orbit + zoom interactions on modal canvas
-    canvasEl.addEventListener('pointerdown', (e) => {
-      canvasEl.setPointerCapture(e.pointerId);
-      dragging = true; lx = e.clientX; ly = e.clientY;
+    MG.orbitControls(canvasEl, (dx, dy) => {
       userOrbited = true;
-      canvasEl.classList.add('drag');
+      tYaw = MG.clamp(tYaw - dx * 0.0085, -1.45, 1.45);
+      tPitch = MG.clamp(tPitch + dy * 0.007, -0.52, 0.72);
+    }, (factor) => {
+      tDist = MG.clamp(tDist * factor, 1.85, 5.4);
     });
-    canvasEl.addEventListener('pointermove', (e) => {
-      if (!dragging) return;
-      tYaw = MG.clamp(tYaw - (e.clientX - lx) * 0.0085, -1.45, 1.45);
-      tPitch = MG.clamp(tPitch + (e.clientY - ly) * 0.007, -0.52, 0.72);
-      lx = e.clientX; ly = e.clientY;
-    });
-    const endDrag = () => { dragging = false; canvasEl.classList.remove('drag'); };
-    canvasEl.addEventListener('pointerup', endDrag);
-    canvasEl.addEventListener('pointercancel', endDrag);
-    canvasEl.addEventListener('wheel', (e) => {
-      e.preventDefault();
-      tDist = MG.clamp(tDist * (1 + e.deltaY * 0.001), 1.85, 5.4);
-    }, { passive: false });
 
     resetBtn.addEventListener('click', () => {
       tYaw = 0.34; tPitch = 0.12; tDist = 3.55; userOrbited = false;
@@ -447,6 +443,7 @@
     const w = Math.max(1, Math.round(rect.width)), h = Math.max(1, Math.round(rect.height));
     mRen.setSize(w, h, false);
     mCam.aspect = w / h;
+    mCam.zoom = Math.min(1, mCam.aspect / 1.32);
     mCam.updateProjectionMatrix();
   }
 
@@ -476,6 +473,9 @@
     updateModalCopy();
     modalEl.hidden = false;
     isOpen = true;
+    previousFocus = document.activeElement;
+    document.getElementById('app').inert = true;
+    closeBtn.focus({ preventScroll: true });
     userOrbited = false;
     tYaw = 0.34; tPitch = 0.12; tDist = 3.55;
     yaw = 0.55; pitch = 0.16; dist = 4.1;
@@ -489,10 +489,12 @@
     isOpen = false;
     cancelAnimationFrame(rafId);
     modalEl.hidden = true;
+    document.getElementById('app').inert = false;
+    if (previousFocus && previousFocus.isConnected) previousFocus.focus({ preventScroll: true });
   };
 
   MG.refreshGallettoModal = function () {
-    if (modalEl) updateModalCopy();
+    if (isOpen) { updateModalCopy(); resizeModal(); }
   };
 
   window.addEventListener('resize', () => { if (isOpen) resizeModal(); });

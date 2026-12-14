@@ -67,7 +67,7 @@
       glass: G(MG.glass(0x1b2d3b, 0.34)),
       door: G(new T.MeshStandardMaterial({ map: doorArrowTex(), transparent: true, roughness: 0.14, metalness: 0.25, side: T.DoubleSide })),
       pole: G(MG.metal(0xcfd4da, { roughness: 0.25, metalness: 0.85 })),
-      lamp: MG.basic(0xfff5d6),
+      lamp: G(MG.basic(0xfff5d6)),
       // undercarriage (kept visible in normal ghost; fades slightly in deep ghost)
       chassis: D(MG.metal(0x2b3036, { roughness: 0.55, metalness: 0.6 })),
       tyreBar: D(MG.metal(0x464e56, { roughness: 0.42, metalness: 0.7 })),
@@ -182,12 +182,14 @@
     });
 
     // Commuters inside the compact cabin (unless caller disables for miniature scale)
+    const riders = MG.group(root);
     if (o.riders !== false) {
-      const pm = G(MG.peopleMat());
+      const pm = MG.peopleMat();
       const spots = [[-0.68, 0.30, 0.4], [-0.18, -0.36, 2.5], [0.32, 0.34, -1.8], [0.72, -0.26, -2.6]];
       spots.forEach((p, i) => {
-        MG.human(shell, p[0], FLOOR + 0.035, p[1], { face: p[2], seed: (id * 37) + i * 7, mat: pm, scale: 0.94 });
+        MG.human(riders, p[0], FLOOR + 0.035, p[1], { face: p[2], seed: (id * 37) + i * 7, mat: pm, scale: 0.94 });
       });
+      MG.bake(riders);
     }
     MG.bake(shell);
 
@@ -200,7 +202,7 @@
     // hydraulic actuator cylinder (brass/gold highlight)
     MG.cyl(0.065, 0.46, 'x', M.gripHyd, grip, -0.28, 0.28, 0.22, 1, 14);
     const piston = MG.cyl(0.028, 0.32, 'x', M.gripArm, grip, 0.02, 0.28, 0.22, 1, 10);
-    // articulated upper clamping jaws (closing around rope at local y = 0.40 -> world y = 2.94)
+    // Articulated jaws meet the rope at the centre of the brass pads.
     const jawL = MG.group(grip, 0, 0.34, -0.08);
     MG.box(0.42, 0.14, 0.07, M.gripArm, jawL, 0, 0.05, -0.02, 1);
     MG.box(0.38, 0.08, 0.055, M.jaw, jawL, 0, 0.10, 0.02, 1);
@@ -234,8 +236,8 @@
       setGrip(v) {
         // v: 0 = detached (jaws open), 0.5 = switch/partial, 1 = clamped tight
         const k = MG.clamp(v, 0, 1);
-        jawL.position.z = MG.lerp(-0.14, -0.032, k);
-        jawR.position.z = MG.lerp(0.14, 0.032, k);
+        jawL.position.z = MG.lerp(-0.16, -0.0695, k);
+        jawR.position.z = -jawL.position.z;
         jawL.rotation.x = MG.lerp(-0.32, 0, k);
         jawR.rotation.x = MG.lerp(0.32, 0, k);
         piston.position.x = MG.lerp(-0.04, 0.08, k);
@@ -251,6 +253,7 @@
         for (let i = 0; i < axles.length; i++) axles[i].rotation.z += da;
       },
       setGhost(g, deep) {
+        riders.visible = g < 0.5;
         const a = 1 - MG.clamp(g, 0, 1) * 0.88;
         for (let i = 0; i < ghostMats.length; i++) {
           const m = ghostMats[i];

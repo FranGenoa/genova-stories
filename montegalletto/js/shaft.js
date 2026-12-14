@@ -25,7 +25,7 @@
     const staticG = MG.group(scene);
     const Y_BOT = 0.0;
     const Y_TOP_LANDING = 13.8; // Corso Dogali upper landing (94.60 m a.s.l.)
-    const Y_MACH = 16.9;        // Upper 1929-footprint hoist machine room floor
+    const Y_MACH = 17.55;       // Leave clearance above the cage crosshead at the top landing.
 
     const concT = MG.concreteTex(61, 0xa29f95, 6); concT.repeat.set(3, 8);
     const concMat = new T.MeshStandardMaterial({ map: concT, roughness: 0.9 });
@@ -81,7 +81,7 @@
     });
 
     /* ---- Corso Dogali Upper Landing (94.60 m) & Wrought-Iron Galletto Sign ---- */
-    MG.box(16, 0.55, 9.5, paveMat, staticG, 0.6, Y_TOP_LANDING - 0.28, -4.6, 3);
+    MG.box(16, 0.55, 7.7, paveMat, staticG, 0.6, Y_TOP_LANDING - 0.28, -5.5, 3);
     MG.box(4.8, 0.55, 4.4, paveMat, staticG, 4.9, Y_TOP_LANDING - 0.28, 1.8, 3);
     MG.box(5.0, 0.55, 4.4, grassMat, staticG, -4.8, Y_TOP_LANDING - 0.28, 1.8, 3);
     // Upper portal stone facade & glass lobby doors
@@ -144,7 +144,7 @@
     [-1.56, 1.56].forEach((dx) => [-1.06, 1.06].forEach((dz) => MG.box(0.10, 3.28, 0.10, steelMat, cage, dx, 1.50, dz, 2)));
     // 850 mm rails ON THE CAGE FLOOR + yellow wheel-lock chocks!
     [-0.425, 0.425].forEach((rz) => MG.box(3.15, 0.07, 0.05, railMat, cage, 0, -0.005, rz, 3));
-    [-1.34, 1.34].forEach((cx) => MG.box(0.15, 0.14, 0.96, safetyMat, cage, cx, 0.08, 0, 1));
+    [-1.06, 1.06].forEach((cx) => MG.box(0.15, 0.14, 0.96, safetyMat, cage, cx, 0.08, 0, 1));
     // Blue gear-motors between the platform rails
     [-0.95, 0, 0.95].forEach((mx) => MG.rbox(0.42, 0.18, 0.28, 0.05, 'x', motorBlue, cage, mx, -0.02, -0.12, 1));
     // Guide shoes hugging the shaft's vertical T-rails
@@ -159,31 +159,43 @@
     cage.add(cabin.group);
 
     // Three multi-strand vertical steel hoist ropes connecting cage crosshead -> upper hoist sheave
-    const hoistRopes = [-0.12, 0, 0.12].map((rz) => MG.cyl(0.022, 1, 'y', MG.metal(0xb6bec6), scene, 0.55, Y_MACH, -0.15 + rz, 0, 8));
+    const hoistRopes = [-0.07, 0, 0.07].map((rz) => MG.cyl(0.022, 1, 'y', MG.metal(0xb6bec6), scene, 1.29, Y_MACH, -0.15 + rz, 0, 8));
 
     /* ---- Bilingual 3D labels (matching MG_I18N.LABELS) ---- */
     const L = (set, key, x, y, z, dx, dy, par) => MG.label('shaft', set, key, par || scene, x, y, z, dx, dy);
-    L('shaft', 'sh_cage', 1.65, 2.8, 1.0, 36, -18, cage);
-    L('shaft', 'sh_clamps', -0.95, 0.2, 0.85, -34, 48, cage);
     L('shaft', 'sh_winch', -0.4, Y_MACH + 1.0, 0.5, -36, -42);
-    L('shaft', 'sh_stair', -1.9, 6.8, 0.2, -40, 0);
     L('shaft', 'sh_batt', 2.8, Y_MACH + 1.2, -0.9, 34, -34);
-    const gallLab = L('shaft', 'sh_galletto', 4.6, Y_TOP_LANDING + 2.45, 1.8, 18, 48);
+    const gallLab = L('shaft', 'sh_galletto', 4.6, Y_TOP_LANDING + 2.45, 1.8, 18, 28);
+    L('shaft', 'sh_stair', -2.3, 7, 0.2, -40, 0);
+    L('shaft', 'sh_cage', 1.56, 2.8, 1.06, 38, 12, cage);
+    L('shaft', 'sh_clamps', -1.06, 0.12, 0.48, -42, 24, cage);
     gallLab.chip.classList.add('click');
     gallLab.el.style.pointerEvents = 'auto';
     gallLab.chip.addEventListener('click', () => { if (MG.openGallettoModal) MG.openGallettoModal(); });
 
-    let yPos = 2.0, v = MG.VV, dir = 1, doorOpen = 0, t = 0;
+    let yPos = 2.0, v = MG.VV, dir = 1, doorOpen = 0, t = 0, lastMode;
 
     return {
-      key: 'shaft', scene,
-      get altitude() { return 25.27 + MG.clamp(yPos / (Y_TOP_LANDING - 0.15), 0, 1) * 69.33; },
+      key: 'shaft', scene, sign: gallettoSign,
+      get altitude() { return 25.27 + yPos / Y_TOP_LANDING * 69.33; },
       get vSpeed() { return Math.abs(v); },
       update(dt, st) {
         t += dt;
         const sm = st.shaftMode || 'climb';
-        const TOP_Y = Y_TOP_LANDING - 0.12;
+        const TOP_Y = Y_TOP_LANDING;
         const isBlackout = sm === 'blackout';
+        if (st.snap || lastMode !== sm) {
+          if (sm === 'dock') yPos = TOP_Y - 1.4;
+          if (isBlackout && yPos >= TOP_Y - 0.1) yPos = TOP_Y * 0.45;
+          if (sm === 'climb') {
+            if (st.snap) yPos = Y_BOT;
+            dir = yPos >= TOP_Y ? -1 : 1;
+            v = dir * MG.VV;
+          }
+          doorOpen = 0;
+          lastMode = sm;
+        }
+        const previousY = yPos;
 
         // Adjust lighting for normal Ligurian sun vs emergency battery blackout!
         sun.intensity = MG.approach(sun.intensity, isBlackout ? 0.32 : 1.05, 4, dt);
@@ -199,18 +211,17 @@
           const targetV = dir * MG.VV;
           v = MG.approach(v, targetV, 2.5, dt);
           yPos += v * dt * 1.15;
-          if (yPos >= TOP_Y) { yPos = TOP_Y; dir = -1; }
-          if (yPos <= 0.6) { yPos = 0.6; dir = 1; }
+          if (yPos >= TOP_Y && v > 0) { yPos = TOP_Y; dir = -1; v = 0; }
+          if (yPos <= Y_BOT && v < 0) { yPos = Y_BOT; dir = 1; v = 0; }
         } else if (sm === 'dock') {
           // Gentle 0.1 m/s final docking into Corso Dogali + open glazed end doors!
-          if (yPos < TOP_Y - 1.4) yPos = TOP_Y - 1.4;
           const dist = TOP_Y - yPos;
           if (dist > 0.01) {
             v = 0.1;
             yPos = Math.min(TOP_Y, yPos + 0.32 * dt);
             doorOpen = MG.approach(doorOpen, 0, 4, dt);
           } else {
-            v = 0;
+            yPos = TOP_Y; v = 0;
             doorOpen = MG.approach(doorOpen, 1, 3, dt);
           }
         } else if (isBlackout) {
@@ -221,14 +232,14 @@
             yPos = Math.min(TOP_Y, yPos + 1.1 * dt);
             doorOpen = MG.approach(doorOpen, 0, 4, dt);
           } else {
-            v = 0;
+            yPos = TOP_Y; v = 0;
             doorOpen = MG.approach(doorOpen, 1, 3, dt);
           }
         }
 
         cage.position.y = yPos;
         cabin.setDoors(doorOpen);
-        hoistSheave.rotation.z -= v * dt * 1.8;
+        hoistSheave.rotation.z += (yPos - previousY) / 0.74;
 
         // Keep hoist cables taut between cage crosshead & upper traction sheave
         const rTop = Y_MACH + 0.95;

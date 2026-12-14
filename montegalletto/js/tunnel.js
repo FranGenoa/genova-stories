@@ -16,7 +16,8 @@
     scene.add(new T.HemisphereLight(0xdfe8f0, 0x524c44, 0.48));
     const key = new T.DirectionalLight(0xfff1d8, 1.05);
     key.position.set(8, 14, 18); key.castShadow = true;
-    key.shadow.mapSize.set(2048, 2048);
+    const shadowSize = window.innerWidth <= 860 ? 1024 : 2048;
+    key.shadow.mapSize.set(shadowSize, shadowSize);
     const sc = key.shadow.camera; sc.left = -16; sc.right = 16; sc.bottom = -8; sc.top = 12; sc.near = 2; sc.far = 60;
     key.shadow.bias = -0.0005; scene.add(key);
 
@@ -35,6 +36,8 @@
     const ledMat = MG.basic(0xfff6dc);
 
     const X = 60, P = 12; // 12 m repeating tunnel bay
+    const cabin = MG.buildCabin({ id: 1, riders: true });
+    world.add(cabin.group);
 
     /* ---- Solid far half & floor slab ---- */
     MG.box(X * 2, 0.36, 3.4, concMat, world, 0, -0.24, 0, 2);       // concrete invert floor
@@ -96,7 +99,7 @@
     }
     // Overhead rope-guide sheaves every 6 m (separate so they spin!)
     for (let k = -8; k <= 8; k++) {
-      const pg = MG.group(scroll, 3 + k * 6, 3.08, 0);
+      const pg = MG.group(scroll, 3 + k * 6, 3.12, 0);
       MG.box(0.16, 0.22, 0.06, ironMat, pg, 0, 0.12, -0.08, 0);
       const wh = MG.group(pg);
       MG.mesh(pulGeo, pulMat, wh, 0, 0, 0, 1);
@@ -106,7 +109,7 @@
 
     /* ---- Overhead 15 mm closed-loop steel haulage cable ---- */
     const ROPE_REST = 3.00;
-    const ROPE_CLAMP = 2.94;
+    const ROPE_CLAMP = cabin.ropeY;
     const cable = MG.flexRope('x', -X, X, 0.35, 0.022, MG.ropeTex(0xc6ccd2));
     world.add(cable);
     let lastGrip = -1;
@@ -117,20 +120,16 @@
       });
     }
 
-    /* ---- Hero Cabin 1 (Orange) centered at x = 0 ---- */
-    const cabin = MG.buildCabin({ id: 1, riders: true });
-    world.add(cabin.group);
-
     /* ---- Bilingual 3D labels ---- */
     const L = (set, key, x, y, z, dx, dy, par) => MG.label('tunnel', set, key, par || world, x, y, z, dx, dy);
     L('bore', 'tun_rails', 2.4, 0.0, 0.425, 36, 42);
     L('bore', 'tun_cable', -2.3, ROPE_REST, 0, -34, -44);
-    L('bore', 'tun_pulley', 2.9, 3.12, 0, 34, -42);
+    const pulleyLabel = L('bore', 'tun_pulley', 3, 3.12, 0, 34, -42);
     L('bore', 'tun_doors', 1.32, 1.55, 0, 38, 12);
 
-    L('grip', 'tun_grip', 0, 2.75, 0.25, 42, -48);
-    L('grip', 'tun_jaws', 0.12, 2.95, 0.08, 48, -14);
-    L('grip', 'tun_cable', -1.8, ROPE_REST, 0, -30, -40);
+    L('grip', 'tun_grip', -0.29, 0.28, 0.28, -62, 28, cabin.grip);
+    L('grip', 'tun_jaws', 0.12, 0.44, 0.08, 48, -44, cabin.grip);
+    L('grip', 'tun_cable', -1.8, ROPE_REST, 0, -30, -42);
     L('grip', 'tun_bogie', -0.78, 0.25, 0.48, -36, 48);
 
     let gVal = 1, v = MG.VH, cableV = MG.VH, s = 0, cut = 0, ghost = 0, deep = 0, t = 0;
@@ -142,7 +141,7 @@
       update(dt, st) {
         t += dt;
         const targetMode = st.tunGrip !== undefined ? st.tunGrip : 2; // 0=detached, 1=switch(1.5), 2=clamped(4.5)
-        const targetG = targetMode === 0 ? 0 : (targetMode === 1 ? 0.82 : 1.0);
+        const targetG = targetMode === 0 ? 0 : 1;
         const targetV = targetMode === 0 ? 0 : (targetMode === 1 ? MG.VS : MG.VH);
         const targetCableV = targetMode === 1 ? MG.VS : MG.VH;
 
@@ -169,13 +168,14 @@
 
         s += v * dt;
         scroll.position.x = -(s % P);
+        pulleyLabel.a.position.x = 3 - (s % 6);
         cabin.spin(v * dt);
         cabin.group.position.y = 0.004 * Math.sin(t * 28) * (v / MG.VH);
 
         // Relative cable slip when detached vs zero slip when clamped!
         const ropeRel = (cableV - v) * dt;
         MG.ropeAdvance(cable, ropeRel);
-        for (let i = 0; i < pulleys.length; i++) pulleys[i].rotation.z -= cableV * dt / 0.11;
+        for (let i = 0; i < pulleys.length; i++) pulleys[i].rotation.z += cableV * dt / 0.10;
 
         if (Math.abs(gVal - lastGrip) > 0.002) { shapeCable(gVal); lastGrip = gVal; }
 

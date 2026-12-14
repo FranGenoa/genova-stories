@@ -49,8 +49,11 @@ The guide unfolds in two acts—**How It Works** (mechanics) and **History** (18
 | Pause / resume animation | `Space` | Click **Pause** |
 | Reset camera / map view | `R` | Click **Reset view** |
 | Switch English / Italiano | `L` | Click **EN / IT** |
+| Show or hide 3D callouts | — | Toggle **Labels** / **Etichette**. The city map keeps its own labels. |
 | Orbit & zoom 3D scenes | — | Drag to rotate · Scroll / pinch to zoom |
 | Inspect *Galletto* sign in 3D | `Esc` to close | Click the 3D sign at Corso Dogali, its callout chip, or the **3D** button on Stops 6 & 14 |
+
+The cutaways compress distances and travel times to show the full journey. The meters describe the real system, not the playback speed. At the tyre handoff, the automatic cycle follows both cabins on the return trip; select a numbered phase to replay just that part.
 
 ## How it’s built
 
@@ -87,6 +90,7 @@ Corrections are welcome—please open an issue with a source.
 
 - **Inspiration:** [San Francisco Cable Cars in 3D](https://claude.ai/artifact/EK419Htg3LQpG5iAgeusoR)
 - **Concept, history and production:** [FranGenoa](https://github.com/FranGenoa)
+- **Sign reference:** [Andrzej Otrębski’s 2012 photograph of the Dogali sign](https://commons.wikimedia.org/wiki/File:Genova_winda_znak.jpg) ([CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/)). The rooster profile was redrawn for the Blender model and its Three.js fallback; the photograph is not embedded.
 
 ## License
 
