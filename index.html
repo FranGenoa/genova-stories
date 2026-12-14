@@ -1,0 +1,249 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Genova Stories · Interactive 3D Guides</title>
+<style>
+:root {
+  --paper: #f6f3eb;
+  --paper-deep: #ece6d8;
+  --ink: #17232c;
+  --ink-soft: #54616c;
+  --rule: rgba(23, 35, 44, .16);
+  --crimson: #9a2f2f;
+  --navy: #1b365d;
+  --display: Georgia, "Iowan Old Style", "Palatino Linotype", Palatino, serif;
+  --body: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+}
+* { box-sizing: border-box; }
+html, body {
+  margin: 0; min-height: 100%;
+  background: var(--paper); color: var(--ink);
+  font: 16px/1.6 var(--body);
+  -webkit-font-smoothing: antialiased;
+}
+body {
+  background-image:
+    radial-gradient(circle at 12% 0%, rgba(154, 47, 47, .06), transparent 42%),
+    radial-gradient(circle at 88% 8%, rgba(27, 54, 93, .07), transparent 44%);
+}
+.wrap { max-width: 1040px; margin: 0 auto; padding: 32px 24px 72px; }
+
+/* Masthead */
+header {
+  display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between;
+  gap: 16px; padding-bottom: 18px;
+  border-bottom: 3px double var(--crimson);
+}
+.brand { display: flex; flex-direction: column; gap: 4px; }
+.eyebrow {
+  font: 700 11.5px/1.2 var(--body); letter-spacing: .16em;
+  text-transform: uppercase; color: var(--crimson);
+}
+h1 {
+  margin: 0; font: 700 clamp(30px, 5vw, 44px)/1.08 var(--display);
+  letter-spacing: -.015em; color: var(--ink);
+}
+.lang {
+  display: inline-flex; border: 1px solid var(--ink); border-radius: 4px; overflow: hidden;
+  background: rgba(255, 255, 255, .7);
+}
+.lang button {
+  border: 0; background: transparent; color: var(--ink);
+  font: 700 12px/1 var(--body); letter-spacing: .06em;
+  padding: 8px 12px; cursor: pointer;
+}
+.lang button[aria-pressed="true"] { background: var(--ink); color: var(--paper); }
+
+.lead {
+  max-width: 66ch; margin: 22px 0 34px;
+  font: 400 18px/1.55 var(--display); color: var(--ink-soft);
+}
+
+/* Story cards */
+.grid {
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(310px, 1fr));
+  gap: 24px;
+}
+.card {
+  display: flex; flex-direction: column; overflow: hidden;
+  background: #fff; border: 1px solid var(--rule); border-radius: 8px;
+  text-decoration: none; color: inherit;
+  box-shadow: 0 8px 28px rgba(23, 35, 44, .08);
+  transition: transform .18s ease, box-shadow .18s ease, border-color .18s ease;
+}
+.card:hover {
+  transform: translateY(-3px);
+  border-color: rgba(154, 47, 47, .42);
+  box-shadow: 0 16px 40px rgba(23, 35, 44, .14);
+}
+.thumb {
+  position: relative; aspect-ratio: 16 / 10; overflow: hidden;
+  background: var(--paper-deep); border-bottom: 1px solid var(--rule);
+}
+.thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.thumb-1893 {
+  width: 100%; height: 100%;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px;
+  background: linear-gradient(115deg, #152b4f 0%, #152b4f 49.5%, #9a2428 50.5%, #9a2428 100%);
+  color: #f6f1e4; text-align: center; padding: 20px;
+}
+.thumb-1893 .yr {
+  font: 700 12px/1 var(--body); letter-spacing: .24em; text-transform: uppercase;
+  opacity: .88;
+}
+.thumb-1893 .ttl {
+  font: 700 34px/1.05 var(--display); letter-spacing: -.01em;
+  text-shadow: 0 2px 14px rgba(0, 0, 0, .35);
+}
+.thumb-1893 .sub {
+  font: 400 13px/1.3 var(--display); font-style: italic; opacity: .9;
+}
+.badge {
+  position: absolute; top: 12px; left: 12px;
+  padding: 4px 8px; border-radius: 4px;
+  background: rgba(23, 35, 44, .82); color: #f6f3eb;
+  font: 700 10.5px/1.2 var(--body); letter-spacing: .1em; text-transform: uppercase;
+}
+.card-body { display: flex; flex-direction: column; flex: 1; padding: 20px 22px 22px; }
+.meta {
+  font: 700 11px/1.2 var(--body); letter-spacing: .12em; text-transform: uppercase;
+  color: var(--crimson); margin-bottom: 6px;
+}
+.meta.navy { color: var(--navy); }
+.card h2 {
+  margin: 0 0 10px; font: 700 22px/1.2 var(--display); color: var(--ink);
+}
+.card p { margin: 0 0 18px; font-size: 14.5px; color: var(--ink-soft); }
+.cta {
+  margin-top: auto; display: inline-flex; align-items: center; gap: 6px;
+  font: 700 13.5px/1.2 var(--body); color: var(--crimson);
+}
+.card:hover .cta { text-decoration: underline; }
+
+footer {
+  margin-top: 56px; padding-top: 20px; border-top: 1px solid var(--rule);
+  display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px;
+  font-size: 13px; color: var(--ink-soft);
+}
+footer a { color: var(--ink); text-decoration: underline; text-underline-offset: 2px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="brand">
+      <span class="eyebrow" data-i18n="eyebrow">Interactive 3D Guides · Genova</span>
+      <h1 data-i18n="title">Genova Stories</h1>
+    </div>
+    <div class="lang" role="group" aria-label="Language">
+      <button type="button" data-lang="en" aria-pressed="true">EN</button>
+      <button type="button" data-lang="it" aria-pressed="false">IT</button>
+    </div>
+  </header>
+
+  <p class="lead" data-i18n="lead">
+    Self-contained interactive 3D stories celebrating Genoa’s engineering, vertical transit, and history—built to run straight in the browser with no backend or API keys.
+  </p>
+
+  <main class="grid">
+    <a class="card" href="./montegalletto/">
+      <div class="thumb">
+        <img src="montegalletto/media/preview.png" alt="Ascensore Castello d'Albertis–Montegalletto in 3D">
+        <span class="badge" data-i18n="mg_badge">Interactive 3D · 14 stops</span>
+      </div>
+      <div class="card-body">
+        <div class="meta" data-i18n="mg_meta">Engineering &amp; Transit · 1929 / 2004</div>
+        <h2 data-i18n="mg_title">Ascensore Montegalletto</h2>
+        <p data-i18n="mg_desc">
+          How the world’s only horizontal-funicular-to-vertical-elevator hybrid carries wheeled cabins 236 metres into Monte Galletto and 69.33 metres straight up to Castello d’Albertis—complete with a clickable 3D Corso Dogali <em>galletto</em> sign.
+        </p>
+        <span class="cta" data-i18n="mg_cta">Launch 3D guide →</span>
+      </div>
+    </a>
+
+    <a class="card" href="https://frangenoa.github.io/genoa-1893/" target="_blank" rel="noopener">
+      <div class="thumb">
+        <div class="thumb-1893">
+          <span class="yr">1893 – 1898</span>
+          <span class="ttl">Genoa 1893</span>
+          <span class="sub" data-i18n="g1893_sub">The Beginnings</span>
+        </div>
+        <span class="badge" data-i18n="g1893_badge">Interactive Film · 13 scenes</span>
+      </div>
+      <div class="card-body">
+        <div class="meta navy" data-i18n="g1893_meta">Football History · Companion Project</div>
+        <h2 data-i18n="g1893_title">Genoa 1893: The Beginnings</h2>
+        <p data-i18n="g1893_desc">
+          An interactive, browser-based 3D short film with procedural Web Audio telling how Genoa Cricket and Football Club began—from the British Consulate in 1893 to Italy’s first championship in 1898.
+        </p>
+        <span class="cta" data-i18n="g1893_cta">Experience Genoa 1893 ↗</span>
+      </div>
+    </a>
+  </main>
+
+  <footer>
+    <span data-i18n="footer_left">Built by <a href="https://github.com/FranGenoa" target="_blank" rel="noopener">FranGenoa</a> · MIT License</span>
+    <span data-i18n="footer_right">More Genova stories coming soon.</span>
+  </footer>
+</div>
+<script>
+(function () {
+  const DICT = {
+    en: {
+      pageTitle: 'Genova Stories · Interactive 3D Guides',
+      eyebrow: 'Interactive 3D Guides · Genova',
+      title: 'Genova Stories',
+      lead: 'Self-contained interactive 3D stories celebrating Genoa’s engineering, vertical transit, and history—built to run straight in the browser with no backend or API keys.',
+      mg_badge: 'Interactive 3D · 14 stops',
+      mg_meta: 'Engineering & Transit · 1929 / 2004',
+      mg_title: 'Ascensore Montegalletto',
+      mg_desc: 'How the world’s only horizontal-funicular-to-vertical-elevator hybrid carries wheeled cabins 236 metres into Monte Galletto and 69.33 metres straight up to Castello d’Albertis—complete with a clickable 3D Corso Dogali <em>galletto</em> sign.',
+      mg_cta: 'Launch 3D guide →',
+      g1893_sub: 'The Beginnings',
+      g1893_badge: 'Interactive Film · 13 scenes',
+      g1893_meta: 'Football History · Companion Project',
+      g1893_title: 'Genoa 1893: The Beginnings',
+      g1893_desc: 'An interactive, browser-based 3D short film with procedural Web Audio telling how Genoa Cricket and Football Club began—from the British Consulate in 1893 to Italy’s first championship in 1898.',
+      g1893_cta: 'Experience Genoa 1893 ↗',
+      footer_left: 'Built by <a href="https://github.com/FranGenoa" target="_blank" rel="noopener">FranGenoa</a> · MIT License',
+      footer_right: 'More Genova stories coming soon.'
+    },
+    it: {
+      pageTitle: 'Genova Stories · Guide Interattive in 3D',
+      eyebrow: 'Guide Interattive in 3D · Genova',
+      title: 'Genova Stories',
+      lead: 'Storie interattive in 3D autonome dedicate all’ingegneria, ai trasporti verticali e alla storia di Genova—pronte nel browser senza server né chiavi API.',
+      mg_badge: '3D Interattivo · 14 tappe',
+      mg_meta: 'Ingegneria e Trasporti · 1929 / 2004',
+      mg_title: 'Ascensore Montegalletto',
+      mg_desc: 'Come l’unico sistema al mondo metà funicolare orizzontale e metà ascensore verticale trasporta due cabine su ruote per 236 metri nella roccia e 69,33 metri in verticale fino a Castello d’Albertis—con l’insegna 3D del <em>galletto</em> di Corso Dogali.',
+      mg_cta: 'Apri la guida 3D →',
+      g1893_sub: 'Le Origini',
+      g1893_badge: 'Corto Interattivo · 13 scene',
+      g1893_meta: 'Storia del Calcio · Progetto Correlato',
+      g1893_title: 'Genoa 1893: Le Origini',
+      g1893_desc: 'Un corto interattivo in 3D nel browser con colonna sonora procedurale Web Audio sulle origini del Genoa Cricket and Football Club, dal Consolato Britannico nel 1893 al primo scudetto del 1898.',
+      g1893_cta: 'Apri Genoa 1893 ↗',
+      footer_left: 'Realizzato da <a href="https://github.com/FranGenoa" target="_blank" rel="noopener">FranGenoa</a> · Licenza MIT',
+      footer_right: 'Altre storie di Genova in arrivo.'
+    }
+  };
+
+  const btns = Array.from(document.querySelectorAll('.lang button[data-lang]'));
+  function setLang(lang) {
+    const d = DICT[lang] || DICT.en;
+    document.documentElement.lang = lang;
+    document.title = d.pageTitle;
+    document.querySelectorAll('[data-i18n]').forEach((el) => {
+      const k = el.getAttribute('data-i18n');
+      if (d[k] !== undefined) el.innerHTML = d[k];
+    });
+    btns.forEach((b) => b.setAttribute('aria-pressed', b.dataset.lang === lang ? 'true' : 'false'));
+  }
+  btns.forEach((b) => b.addEventListener('click', () => setLang(b.dataset.lang)));
+})();
+</script>
+</body>
+</html>
