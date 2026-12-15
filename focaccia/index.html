@@ -1,0 +1,308 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<script>
+  (() => {
+    const param = new URLSearchParams(window.location.search).get("scoutTheme");
+    const theme =
+      param || (window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
+    document.documentElement.setAttribute("data-theme", theme);
+  })();
+</script>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Fugassa · Genoa before eight</title>
+<meta name="description" content="Walk across Piazza del Carmine, order breakfast and see how Genoese focaccia is made in this interactive 3D story in English and Italian.">
+<style>
+:root {
+  color-scheme: light;
+  --cp-bg: #f7f4ef;
+  --cp-bg-elevated: #fcfbf8;
+  --cp-surface: #ffffff;
+  --cp-surface-soft: #f5f5f5;
+  --cp-border: #dedede;
+  --cp-border-strong: #919191;
+  --cp-text: #242424;
+  --cp-text-muted: #5c5c5c;
+  --cp-text-soft: #6f6f6f;
+  --cp-accent: #b11f4b;
+  --cp-accent-hover: #9a1a41;
+  --cp-accent-soft: rgba(177, 31, 75, 0.08);
+  --cp-accent-fg: #ffffff;
+  --cp-success: #16a34a;
+  --cp-danger: #dc2626;
+  --cp-warning: #f59e0b;
+  --cp-link: #0078d4;
+  --cp-shadow: 0 18px 48px rgba(0, 0, 0, 0.12);
+  --cp-overlay: rgba(255, 255, 255, 0.8);
+  --cp-panel: rgba(255, 255, 255, 0.86);
+  --cp-panel-strong: rgba(255, 255, 255, 0.96);
+  --cp-sheen: rgba(255, 255, 255, 0.55);
+  --cp-highlight: rgba(177, 31, 75, 0.12);
+}
+html[data-theme="dark"] {
+  color-scheme: dark;
+  --cp-bg: #3d3b3a;
+  --cp-bg-elevated: #343231;
+  --cp-surface: #292929;
+  --cp-surface-soft: #2e2e2e;
+  --cp-border: #474747;
+  --cp-border-strong: #5f5f5f;
+  --cp-text: #dedede;
+  --cp-text-muted: #919191;
+  --cp-text-soft: #b0b0b0;
+  --cp-accent: #fd8ea1;
+  --cp-accent-hover: #fb7b91;
+  --cp-accent-soft: rgba(253, 142, 161, 0.14);
+  --cp-accent-fg: #1a1a1a;
+  --cp-success: #4ade80;
+  --cp-danger: #f87171;
+  --cp-warning: #fbbf24;
+  --cp-link: #4da6ff;
+  --cp-shadow: 0 18px 48px rgba(0, 0, 0, 0.32);
+  --cp-overlay: rgba(41, 41, 41, 0.88);
+  --cp-panel: rgba(41, 41, 41, 0.72);
+  --cp-panel-strong: rgba(41, 41, 41, 0.96);
+  --cp-sheen: rgba(255, 255, 255, 0.04);
+  --cp-highlight: rgba(253, 142, 161, 0.12);
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html, body { margin: 0; height: 100%; }
+body { background: var(--cp-bg); color: var(--cp-text); font: 15px/1.55 "Segoe UI", Aptos, Calibri, -apple-system, BlinkMacSystemFont, sans-serif; }
+main { height: 100%; display: grid; grid-template-rows: 1fr auto; position: relative; --panel: clamp(340px, 30vw, 400px); }
+button, .tools, .lang, #home, .pin, #notice { background: var(--cp-bg-elevated); border: 1px solid var(--cp-border); border-radius: 10px; }
+button, #home { color: inherit; cursor: pointer; font: 600 13px/1.25 "Segoe UI", sans-serif; padding: 10px 12px; }
+button:disabled { opacity: .42; cursor: default; }
+button:enabled:hover, #home:hover { border-color: var(--cp-accent); color: var(--cp-accent); }
+button[aria-pressed=true], button[aria-pressed=true]:hover, .primary, .primary:hover { background: var(--cp-accent); color: var(--cp-accent-fg); border-color: var(--cp-accent); }
+button.primary:enabled:hover { background: var(--cp-accent-hover); color: var(--cp-accent-fg); }
+:focus-visible { outline: 3px solid var(--cp-accent); outline-offset: 2px; }
+#view { position: relative; min-height: 0; overflow: hidden; }
+canvas { position: absolute; width: 100%; height: 100%; display: block; touch-action: none; }
+#street { filter: blur(2px); transform: scale(1.01); }
+.illustrated #street { filter: none; transform: none; }
+#gl { cursor: grab; }
+#gl:active { cursor: grabbing; }
+.walking #gl { cursor: crosshair; }
+.walking #gl:active { cursor: grabbing; }
+#credit { position: absolute; right: 8px; bottom: 6px; background: var(--cp-panel); color: var(--cp-text-muted); padding: 2px 6px; border-radius: 4px; font-size: 11px; }
+#compass { position: absolute; right: 16px; bottom: 32px; padding: 0; overflow: hidden; width: clamp(140px, 14vw, 190px); box-shadow: var(--cp-shadow); }
+#compass svg { display: block; width: 100%; background: var(--cp-bg); fill: var(--cp-text-muted); font: 600 13px "Segoe UI", sans-serif; }
+#compass span { display: block; padding: 4px; font-size: 12px; border-top: 1px solid var(--cp-border); }
+#compass[aria-expanded=false] #city, #compass[aria-expanded=true] #local, .clean #compass { display: none; }
+#compass[aria-expanded=true] { width: min(268px, 54vw, 46vh); }
+#outline, #roads { fill: var(--cp-surface); stroke: var(--cp-border-strong); stroke-width: .22; }
+#roads { stroke-width: 1.6; fill: none; }
+#furniture { fill: var(--cp-border-strong); }
+#blocks { fill: var(--cp-border); }
+#north, #position, #shopPin { fill: var(--cp-accent); }
+#position { stroke: var(--cp-accent-fg); stroke-width: 2; stroke-linejoin: round; }
+#water { fill: var(--cp-link); opacity: .2; }
+.ordering #controls button { flex-basis: 100%; min-height: 44px; }
+.ordering #controls { margin-top: 8px; }
+.ordering #body p { margin-bottom: 8px; }
+.tools { position: absolute; right: 20px; top: 20px; display: flex; align-items: center; gap: 4px; padding: 4px; box-shadow: var(--cp-shadow); }
+.tools button { border: 0; background: none; padding: 9px 10px; }
+.tools button[aria-pressed=true] { background: var(--cp-accent); }
+.tools #labels[aria-pressed=true] { background: var(--cp-accent-soft); color: var(--cp-accent); }
+.lang { display: flex; margin-right: 4px; border: 0; border-right: 1px solid var(--cp-border); border-radius: 0; padding-right: 8px; }
+#focus { display: grid; place-items: center; }
+.clean #focus svg { transform: rotate(180deg); }
+.clean main { display: block; }
+.clean #view { height: 100%; }
+.clean aside, .clean nav, .clean .tools > :not(#focus), .clean .pin { display: none; }
+#notice { position: absolute; right: 20px; bottom: 16px; padding: 6px 10px; font-size: 12px; }
+#bakeClock { position: absolute; top: 54%; transform: translate(-50%, -50%); pointer-events: none; display: grid; place-content: center; gap: 4px; text-align: center; border-radius: 50%; background: var(--cp-bg-elevated); color: var(--cp-text-muted); box-shadow: var(--cp-shadow); width: 15em; aspect-ratio: 1; font-size: clamp(11px, 2.4vh, 16px); font-weight: 600; }
+#bakeClock svg { position: absolute; width: 100%; height: 100%; fill: none; stroke: var(--cp-border); stroke-width: 3; }
+#bakeClock circle:last-child { stroke: var(--cp-accent); stroke-linecap: round; }
+#bakeClock strong { color: var(--cp-text); font-size: 2.8em; line-height: 1.1; font-variant-numeric: tabular-nums; }
+#bakeClock small { font-size: 1em; }
+.pin, #gesture { position: absolute; width: max-content; transform: translate(-50%, -100%); font-weight: 600; font-size: 13px; box-shadow: var(--cp-shadow); }
+.pin { padding: 5px 10px; pointer-events: none; background: var(--cp-panel-strong); }
+.pin::before, .pin::after { content: ""; position: absolute; left: 50%; top: 100%; background: var(--cp-accent); }
+.pin::before { width: 1px; height: 32px; }
+.pin::after { width: 8px; height: 8px; transform: translate(-45%,28px); border-radius: 50%; box-shadow: 0 0 0 2px var(--cp-bg); }
+.ordering .pin { background: var(--cp-bg-elevated); font-size: 15px; }
+.ordering .pin::before { width: 12px; height: 12px; background: inherit; transform: translate(-50%, -55%) rotate(45deg); }
+.ordering .pin::after, .pin.breakfast::before, .pin.breakfast::after { display: none; }
+#gesture { touch-action: none; transform: translate(-50%, -50%); border-radius: 32px; padding: 12px 18px; }
+#gesture.pull { cursor: ew-resize; }
+#target { position: absolute; transform: translate(-50%, -50%); pointer-events: none; width: clamp(36px, 5vw, 62px); aspect-ratio: 1; border-radius: 50%; border: 2px solid var(--cp-accent); box-shadow: 0 0 0 2px var(--cp-panel-strong), inset 0 0 0 2px var(--cp-panel-strong); }
+.seasoning #gl { cursor: pointer; }
+.seasoning #gl:active { cursor: grabbing; }
+.seasoning #controls button:first-child { flex-basis: 100%; }
+.seasoning #controls button[aria-disabled=true] { cursor: progress; }
+#gesture:disabled { opacity: 1; background: var(--cp-bg-elevated); color: var(--cp-text); border-color: var(--cp-border); }
+#recipe dl { display: grid; grid-template-columns: 1fr auto; gap: 3px 10px; margin: 8px 0; }
+#recipe dd { margin: 0; text-align: right; font-variant-numeric: tabular-nums; font-weight: 600; }
+#recipe p { color: var(--cp-text-muted); font-size: 12px; }
+aside { grid-row: 1 / 2; position: absolute; left: 20px; top: 20px; bottom: 20px; width: var(--panel); background: var(--cp-bg); border: 1px solid var(--cp-border); box-shadow: var(--cp-shadow); border-radius: 16px; display: flex; flex-direction: column; }
+header, footer, .kicker { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+header { padding: 16px 22px; border-bottom: 3px double var(--cp-accent); }
+.brand, .kicker, .act { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .13em; color: var(--cp-accent); }
+.brand { font-size: 16px; line-height: 1.15; }
+.brand small { display: block; font-size: 12px; font-weight: 500; margin-top: 4px; text-transform: none; letter-spacing: .02em; color: var(--cp-text-muted); }
+#home { font-size: 12px; text-decoration: none; padding: 7px 10px; }
+article { padding: 24px; flex: 1; overflow-y: auto; scrollbar-width: thin; }
+.kicker span { color: var(--cp-text-muted); letter-spacing: .05em; }
+h1 { font: 700 clamp(28px, 2.4vw, 36px)/1.08 Georgia, serif; letter-spacing: -.025em; text-wrap: balance; margin: 12px 0 18px; }
+p { margin: 0 0 14px; text-wrap: pretty; }
+#controls { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; }
+#controls:empty { display: none; }
+#controls button { flex: 1 0 auto; max-width: 100%; }
+.note { color: var(--cp-text-muted); padding-left: 12px; border-left: 2px solid var(--cp-accent); font-size: 14px; }
+details { border-top: 1px solid var(--cp-border); padding: 12px 0; font-size: 13px; }
+summary { cursor: pointer; font-weight: 600; }
+summary::marker, a { color: var(--cp-accent); }
+details p, ul { margin: 8px 0 0; }
+ul { padding-left: 18px; }
+footer { border-top: 1px solid var(--cp-border); padding: 16px 22px; }
+footer button { min-height: 44px; font-size: 15px; }
+#next { flex: 1; display: flex; justify-content: space-between; align-items: center; }
+#next::after { content: '→'; }
+nav { background: var(--cp-bg); border-top: 1px solid var(--cp-border); display: grid; grid-template-columns: 2fr 1fr; gap: 28px; padding: 12px 4vw 14px; }
+.act { text-align: center; }
+.stops { display: flex; margin-top: 6px; }
+.stops button { background: none; border: 0; border-radius: 0; flex: 1; min-width: 0; font-size: 12px; position: relative; padding: 0; }
+.stops button::before { content: ''; position: absolute; height: 1px; left: 0; right: 0; top: 14px; background: var(--cp-border-strong); }
+.stops button:first-child::before { left: 50%; }
+.stops button:last-child::before { right: 50%; }
+.stops b { position: relative; display: grid; place-items: center; margin: 0 auto 4px; width: 28px; height: 28px; border-radius: 50%; background: var(--cp-bg); border: 1px solid var(--cp-border-strong); }
+.stops [aria-current] { color: var(--cp-accent); }
+.stops [aria-current] b { background: var(--cp-accent); border-color: var(--cp-accent); color: var(--cp-accent-fg); box-shadow: 0 0 0 4px var(--cp-highlight); }
+@media(max-width: 860px) {
+  #compass { width: min(25vw, 15vh, 132px); right: 8px; bottom: 27px; }
+  #compass span { font-size: 10px; padding: 2px; }
+  #compass[aria-expanded=true] { width: min(59vw, 30vh); }
+  main { grid-template-rows: 45% auto minmax(0,1fr); }
+  aside { position: static; grid-row: 3; width: auto; border: 0; border-radius: 0; box-shadow: none; border-top: 1px solid var(--cp-border); }
+  header, footer { padding: 8px 16px; }
+  .brand { font-size: 13px; }
+  .brand small { display: inline; margin-left: 8px; }
+  #home { padding: 5px 8px; }
+  article { padding: 12px 16px; }
+  h1 { font-size: 25px; margin: 6px 0 10px; }
+  nav { grid-row: 2; padding: 6px 8px; gap: 12px; }
+  .act { font-size: 10px; letter-spacing: .08em; }
+  .stops { margin-top: 2px; }
+  .stops button { padding: 4px 0; }
+  .stops button::before { top: 18px; }
+  .stops b { margin-bottom: 0; }
+  .stops span { display: none; }
+  .tools { right: 8px; top: 8px; gap: 0; padding: 2px; }
+  .tools button, .pin, #gesture { font-size: 11px; padding: 8px; }
+  .lang { margin-right: 2px; padding-right: 2px; }
+  .pin { padding: 4px 7px; }
+  #notice { bottom: 4px; right: 4px; font-size: 11px; }
+}
+@media(max-width: 360px) {
+  .tools button { padding: 8px 5px; }
+  .brand small { display: none; }
+}
+@media(max-height: 780px) and (max-width: 860px) {
+  :is(.ordering, .seasoning) article { display: flex; flex-direction: column; }
+  :is(.ordering, .seasoning) article > * { flex-shrink: 0; }
+  :is(.ordering, .seasoning) :is(#body, #note, details) { order: 1; }
+  .ordering #controls { margin-top: 0; }
+}
+@media(max-height: 640px) and (max-width: 860px) {
+  :is(.ordering, .seasoning) :is(header, .kicker) { display: none; }
+  :is(.ordering, .seasoning) h1 { margin-top: 0; }
+}
+@media(max-height: 560px) and (min-width: 480px) and (max-width: 860px) {
+  .ordering #controls button { flex-basis: 45%; }
+  .seasoning #controls button:first-child { flex-basis: auto; }
+  .seasoning #target { width: 28px; }
+}
+@media(max-height: 560px) and (max-width: 860px) {
+  #bakeClock { font-size: min(2.15vh, 10px); top: 50%; }
+  #compass, #compass[aria-expanded=true] { width: min(23vh, 105px); bottom: 4px; left: 6px; }
+  main { grid-template-rows: 38% auto minmax(0,1fr); }
+  header, footer { padding: 4px 12px; }
+  header, .act { display: none; }
+  nav { padding: 2px 8px; }
+  #gesture { padding: 6px 9px; }
+}
+</style>
+</head>
+<body>
+<main>
+  <div id="view">
+    <canvas id="street" aria-hidden="true"></canvas>
+    <canvas id="gl"></canvas>
+    <div class="pin" id="pin" aria-hidden="true" hidden></div>
+    <button id="gesture" class="primary" aria-live="polite" hidden></button>
+    <div id="target" aria-hidden="true" hidden></div>
+    <div id="bakeClock" role="timer" hidden>
+      <svg viewBox="0 0 100 100" aria-hidden="true">
+        <circle cx="50" cy="50" r="46"/>
+        <circle cx="50" cy="50" r="46" pathLength="100" stroke-dasharray="100" transform="rotate(-90 50 50)"/>
+      </svg>
+      <span></span><strong></strong><small>220 °C</small>
+    </div>
+    <button id="compass" aria-expanded="false" hidden>
+      <svg viewBox="0 0 200 152" aria-hidden="true">
+        <g id="local">
+          <g transform="matrix(0 4.4 -4.4 0 164 58)">
+            <path id="blocks" d="M-3 0H3V-6H-3ZM6 0H12V-6H6ZM11.4 7L15 23H22V7ZM-2 10L-1 19L-2 28H-9V10ZM-4 32H16V39H-4Z"/>
+            <polygon id="outline"/>
+            <g id="furniture"/>
+          </g>
+          <text x="98" y="27" text-anchor="middle">Carmine</text>
+          <text x="88" y="142" text-anchor="middle">Mercato</text>
+          <text id="doorLabel" x="168" y="43" text-anchor="middle"></text>
+          <path id="shopPin" d="M157 61V54L164 49L171 54V61H166V56H162V61Z"/>
+        </g>
+        <g id="city">
+          <path id="water" d="M0 71L28 97L26 61L46 54V98H53L64 53L80 63L70 96L92 87L100 73L115 76L104 62L106 55L126 70L117 87L94 96L96 105L132 84L138 89L120 103L142 96L145 106L92 110L145 113L137 134L108 134L109 123L56 140L55 152H0Z"/>
+          <path id="roads" d="M2 24L78 34L107 44L137 72L152 103L158 134L188 151M95 20L148 55L140 71L160 84L166 92L168 120M148 55L163 64L160 84M168 47L155 43L158 13M168 47L171 64L163 64L170 78L177 87L200 97M166 96L174 98L200 109M95 33L116 45L140 70"/>
+          <text x="35" y="22">Genova</text>
+          <text x="142" y="22" text-anchor="middle">Carmine</text>
+          <text x="19" y="122">Porto Antico</text>
+          <text x="90" y="23" transform="rotate(34 90 23)" style="font-size:10px">Via Balbi</text>
+        </g>
+        <g id="north"><text x="15" y="17" text-anchor="middle">N</text><path d="M15 20L9 39L15 35L21 39Z"/></g>
+        <g id="position"><path d="M-7 -8L13 0L-7 8L-4 0Z"/></g>
+      </svg>
+      <span></span>
+    </button>
+    <a id="credit" href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener" hidden>© OpenStreetMap contributors</a>
+    <div id="notice" hidden></div>
+    <div class="tools">
+      <div class="lang" role="group" aria-label="Language / Lingua">
+        <button data-lang="en">EN</button><button data-lang="it">IT</button>
+      </div>
+      <button id="labels"></button><button id="pause"></button><button id="reset"></button>
+      <button id="focus"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M1 6V1h5m4 0h5v5m0 4v5h-5m-4 0H1v-5"/></svg></button>
+    </div>
+  </div>
+  <aside>
+    <header><div class="brand">Fugassa<small id="subtitle"></small></div><a id="home" href="../"></a></header>
+    <article tabindex="0">
+      <div class="kicker"><b id="act"></b><span id="count"></span></div>
+      <h1 aria-live="polite"></h1>
+      <div id="body"></div>
+      <div id="controls"></div>
+      <details id="recipe" hidden><summary></summary><dl></dl><p></p></details>
+      <p id="note" class="note" aria-live="polite"></p>
+      <details id="recco"><summary></summary><p></p></details>
+      <details id="sources"><summary></summary><p></p><ul></ul></details>
+    </article>
+    <footer><button id="prev">←</button><button id="next" class="primary"></button></footer>
+  </aside>
+  <nav></nav>
+</main>
+<script src="../shared/three.min.js"></script>
+<script src="js/i18n.js"></script>
+<script src="media/crest.js"></script>
+<script src="js/kit.js"></script>
+<script src="js/bread.js"></script>
+<script src="js/carmine.js"></script>
+<script src="js/counter.js"></script>
+<script src="js/piazza.js"></script>
+<script src="js/bakery.js"></script>
+<script src="js/illustration.js"></script>
+<script src="js/main.js"></script>
+</body>
+</html>
