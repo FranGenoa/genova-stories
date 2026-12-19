@@ -1,0 +1,131 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Il Bigo — La salita · Genova Stories</title>
+<script>
+  (() => {
+    const param = new URLSearchParams(window.location.search).get("scoutTheme");
+    const theme =
+      param || (window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
+    document.documentElement.setAttribute("data-theme", theme);
+  })();
+</script>
+<style>
+:root {
+  color-scheme: light;
+  --cp-bg: #f7f4ef;
+  --cp-bg-elevated: #fcfbf8;
+  --cp-surface: #ffffff;
+  --cp-surface-soft: #f5f5f5;
+  --cp-border: #dedede;
+  --cp-border-strong: #919191;
+  --cp-text: #242424;
+  --cp-text-muted: #5c5c5c;
+  --cp-text-soft: #6f6f6f;
+  --cp-accent: #b11f4b;
+  --cp-accent-hover: #9a1a41;
+  --cp-accent-soft: rgba(177, 31, 75, 0.08);
+  --cp-accent-fg: #ffffff;
+  --cp-success: #16a34a;
+  --cp-danger: #dc2626;
+  --cp-warning: #f59e0b;
+  --cp-link: #0078d4;
+  --cp-shadow: 0 0 2px rgba(0, 0, 0, 0.12), 0 1px 2px rgba(0, 0, 0, 0.14);
+  --cp-overlay: rgba(0, 0, 0, 0.45);
+  --cp-panel: rgba(255, 255, 255, 0.86);
+  --cp-panel-strong: rgba(255, 255, 255, 0.96);
+  --cp-sheen: rgba(255, 255, 255, 0.55);
+  --cp-highlight: rgba(177, 31, 75, 0.12);
+}
+html[data-theme="dark"] {
+  color-scheme: dark;
+  --cp-bg: #3d3b3a;
+  --cp-bg-elevated: #343231;
+  --cp-surface: #292929;
+  --cp-surface-soft: #2e2e2e;
+  --cp-border: #474747;
+  --cp-border-strong: #5f5f5f;
+  --cp-text: #dedede;
+  --cp-text-muted: #919191;
+  --cp-text-soft: #b0b0b0;
+  --cp-accent: #fd8ea1;
+  --cp-accent-hover: #fb7b91;
+  --cp-accent-soft: rgba(253, 142, 161, 0.14);
+  --cp-accent-fg: #1a1a1a;
+  --cp-success: #4ade80;
+  --cp-danger: #f87171;
+  --cp-warning: #fbbf24;
+  --cp-link: #4da6ff;
+  --cp-shadow: 0 0 2px rgba(0, 0, 0, 0.28), 0 1px 2px rgba(0, 0, 0, 0.32);
+  --cp-overlay: rgba(0, 0, 0, 0.8);
+  --cp-panel: rgba(41, 41, 41, 0.88);
+  --cp-panel-strong: rgba(41, 41, 41, 0.96);
+  --cp-sheen: rgba(255, 255, 255, 0.05);
+  --cp-highlight: rgba(253, 142, 161, 0.14);
+}
+</style>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="app">
+  <div id="view">
+    <canvas id="gl"></canvas>
+    <div id="drawing" hidden></div>
+    <div id="labels" aria-hidden="true"></div>
+
+    <div id="locator" hidden aria-hidden="true"></div>
+    <p id="caption"></p>
+    <button type="button" id="compass" aria-expanded="false" hidden>
+      <svg viewBox="0 0 200 152" aria-hidden="true">
+        <rect class="quay" width="200" height="78"/>
+        <rect class="water" y="78" width="200" height="74"/>
+        <rect class="shed" x="26" y="2" width="82" height="34"/>
+        <path class="pier" d="M92 81H141V152H92Z"/>
+        <path class="edge" d="M0 78H200"/>
+        <path class="boom" d="M67 121L48 72"/>
+        <circle class="island" cx="67" cy="121" r="5"/>
+        <circle class="cabin" cx="48" cy="72" r="5.5"/>
+        <text id="mapCity" x="194" y="16" text-anchor="end"></text>
+        <text id="mapHarbour" x="8" y="144"></text>
+        <text x="116" y="122" text-anchor="middle" class="small">Piazza delle Feste</text>
+        <g id="position"><path d="M-7 -8L13 0L-7 8L-4 0Z"/></g>
+      </svg>
+      <span></span>
+    </button>
+    <div id="wipe"></div>
+    <div class="tools">
+      <div class="lang" role="group" aria-label="Language / Lingua">
+        <button type="button" data-lang="en">EN</button><button type="button" data-lang="it">IT</button>
+      </div>
+      <button type="button" id="callouts" aria-controls="labels"></button>
+      <button type="button" id="pause"></button>
+      <button type="button" id="reset"></button>
+      <button type="button" id="clean"><svg viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M2 8V2H8 M12 2H18V8 M18 12V18H12 M8 18H2V12"/></svg></button>
+    </div>
+  </div>
+  <nav id="line"><div id="strip"></div></nav>
+  <aside id="panel">
+    <div class="plate">
+      <div class="plate-brand"><span>Il Bigo</span><small id="plate-sub"></small></div>
+      <a id="home" class="home" href="../" title="Genova Stories"></a>
+    </div>
+    <div id="stop" tabindex="0"></div>
+    <div class="pager">
+      <button type="button" id="prev">←</button>
+      <button type="button" id="next"></button>
+    </div>
+  </aside>
+</div>
+<script src="../shared/three.min.js"></script>
+<script src="../shared/genoa-flag.js"></script>
+<script src="js/i18n.js"></script>
+<script src="data/city.js"></script>
+<script src="js/port.js"></script>
+<script src="js/walk.js"></script>
+<script src="js/rig.js"></script>
+<script src="js/illustration.js"></script>
+<script src="js/main.js"></script>
+</body>
+</html>

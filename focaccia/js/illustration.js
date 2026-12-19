@@ -56,7 +56,7 @@
         g.save();
         g.translate(.91, -3.2);
         g.scale(1.68 / 384, 1.12 / 256);
-        F.paintFlag(g, 384, 256);
+        paintGenoaFlag(g, 384, 256);
         g.restore();
         oval(3.28, 1.42, .21, .34, '#c96e32');
         oval(3.28, 1.11, .23, .19, '#c96e32');

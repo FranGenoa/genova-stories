@@ -3,22 +3,6 @@
 (function (F) {
   const T = THREE;
 
-  F.paintFlag = (g, w, h) => {
-    g.fillStyle = '#ae1919';
-    g.fillRect(0, 0, w / 2, h);
-    g.fillStyle = '#00263e';
-    g.fillRect(w / 2, 0, w / 2, h);
-    g.save();
-    const scale = h * .78 / 64;
-    g.translate(w / 2 - 24.5 * scale, h * .11);
-    g.scale(scale, scale);
-    for (const [fill, path] of F.crest) {
-      g.fillStyle = fill;
-      g.fill(new Path2D(path));
-    }
-    g.restore();
-  };
-
   // Local metres: facing the bakery, east is forward (-Z), south is right (+X).
   // Simplified from OSM ways 167254751, 23515010, 232941464 and 107716421.
   F.carmine = () => {
@@ -237,7 +221,7 @@
       vertices.setZ(i, (.04 + .035 * drop) * Math.sin(11 * x + .5 * drop) + .055 * drop);
     }
     fabric.computeVertexNormals();
-    F.mesh(medieval, fabric, new T.MeshLambertMaterial({ map: F.texture(768, 512, F.paintFlag),
+    F.mesh(medieval, fabric, new T.MeshLambertMaterial({ map: F.texture(768, 512, paintGenoaFlag),
       side: T.DoubleSide }), .36, 3.7, .57);
     box(medieval, iron, 2.32, .044, .05, .36, 4.43, .54);
     for (let j = 0; j < 32; j++) box(medieval, 0x514643, 2.42, .085, .13, .46, .051 + j * .09, .22);

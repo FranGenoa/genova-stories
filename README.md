@@ -12,6 +12,7 @@
 |---|---|---|---|
 | **[Ascensore Montegalletto](montegalletto/)** | How the world’s only horizontal-funicular-to-vertical-elevator hybrid connects Via Balbi to Corso Dogali & Castello d’Albertis | EN / IT | [Story README](montegalletto/README.md) |
 | **[La Lanterna di Genova](lanterna/)** | Explore the 365-step stairwell, rotating `OR 700` Fresnel optics and `Fl(2) W 20s` signal of the Mediterranean’s tallest lighthouse, from the medieval watchtower to today | EN / IT | [Story README](lanterna/README.md) |
+| **[Il Bigo — La salita](bigo/)** | Walk along Calata Cattaneo, explore the lift below the quay and ride 40 metres above the Porto Antico | EN / IT | [Story README](bigo/README.md) |
 | **[Fugassa](focaccia/)** | Walk through Piazza del Carmine, order breakfast and follow your focaccia from dough to the first bite | EN / IT | [Story README](focaccia/README.md) |
 | **[Genoa 1893](https://github.com/FranGenoa/genoa-1893)** *(companion repo)* | Interactive 3D short film on the founding of Genoa Cricket and Football Club (1893–1898) | EN | [Live experience](https://frangenoa.github.io/genoa-1893/) |
 
@@ -22,12 +23,20 @@
 ```text
 genova-stories/
 ├── index.html          # Bilingual (EN/IT) landing hub
-├── shared/             # Shared bundled Three.js r128 + GLTFLoader
+├── shared/             # Three.js r128, GLTFLoader and Genoa flag artwork
+├── bigo/               # Il Bigo — La salita
+│   ├── README.md
+│   ├── index.html
+│   ├── style.css
+│   ├── data/           # Baked harbour, buildings and terrain
+│   ├── js/             # Quay walk, lift mechanics and EN/IT guide
+│   ├── media/          # Preview image
+│   └── tools/          # Optional city data refresh
 ├── focaccia/           # Fugassa — Genova prima delle otto
 │   ├── README.md
 │   ├── index.html
 │   ├── js/             # Walkable piazza, bakery, procedural focaccia and EN/IT guide
-│   └── media/          # Preview image and flag artwork
+│   └── media/          # Preview image
 ├── montegalletto/      # Ascensore Castello d'Albertis–Montegalletto 3D guide
 │   ├── README.md
 │   ├── index.html
