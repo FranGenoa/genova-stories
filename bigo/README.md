@@ -1,4 +1,4 @@
-# Il Bigo — La salita / The ascent
+# Il Bigo: Tra cavi e nuvole
 
 A local English / Italian guide to the panoramic lift at Genoa’s Porto Antico. Walk to the cabin, inspect the original engineering design, then ride to the view. The engineering demonstrations do not change the starting position of the ride.
 

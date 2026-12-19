@@ -178,7 +178,6 @@
   function render() {
     ui = B[s.lang];
     document.documentElement.lang = s.lang;
-    document.title = 'Il Bigo — La salita · Genova Stories';
     $('#home').href = s.lang === 'it' ? '../?lang=it' : '../';
     $('#home').textContent = ui.home;
     $('#plate-sub').textContent = ui.subtitle;

@@ -117,7 +117,7 @@ const Bigo = {};
       [['40 m', 'visitor figure (operator, Porto Antico)'], ['≈ 50 m', 'overall structure (Sidercad sheet)']],
       [['360°', 'turn of the cabin during the ride'], ['40 m', 'above the boarding level']]
     ],
-    subtitle: 'La salita · a 3D guide', home: '← Stories', of: 'of', nextPrefix: 'Next: ',
+    subtitle: 'A 3D guide', home: '← Stories', of: 'of', nextPrefix: 'Next: ',
     walkCta: 'Walk to the cabin', walkFinish: 'Skip to the cabin', height: 'above boarding', rotation: 'cabin rotation',
     mapLabel: 'Calata Cattaneo · schematic', mapCity: 'City', mapHarbour: 'Harbour', mapOpen: 'Enlarge the quay plan', mapClose: 'Shrink the quay plan',
     canvas: '3D model. Drag to look around; scroll or pinch to zoom.',
@@ -214,7 +214,7 @@ const Bigo = {};
       [['40 m', 'dato per i visitatori (gestore, Porto Antico)'], ['≈ 50 m', 'struttura complessiva (scheda Sidercad)']],
       [['360°', 'giro della cabina durante la salita'], ['40 m', 'sopra il livello d’imbarco']]
     ],
-    subtitle: 'La salita · guida in 3D', home: '← Storie', of: 'di', nextPrefix: 'Avanti: ',
+    subtitle: 'Guida in 3D', home: '← Storie', of: 'di', nextPrefix: 'Avanti: ',
     walkCta: 'Cammina fino alla cabina', walkFinish: 'Salta alla cabina', height: 'sopra l’imbarco', rotation: 'rotazione della cabina',
     mapLabel: 'Calata Cattaneo · schema', mapCity: 'Città', mapHarbour: 'Porto', mapOpen: 'Ingrandisci la pianta', mapClose: 'Riduci la pianta',
     canvas: 'Modello 3D. Trascina per guardarti intorno; scorri o pizzica per lo zoom.',
