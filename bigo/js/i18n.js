@@ -63,20 +63,20 @@ const Bigo = {};
         story: 'The motor isn’t where you might expect. Look below your feet, then follow what changes as the cabin rises.',
         choices: ['Quay', 'Motor room', 'Lift'],
         info: ['The cabin waits on the quay. The long white boom reaches across the water to support it from above.',
-          'The quay turns see-through, and so do the cabin and its floor. Below the landing is the motor room. A motor turns a drum that winds in the lifting ropes. They run up through the core, over the pulleys at the boom tip and back down to the frame. When the drum winds in, the cabin rises.',
+          'In this model, the motor room sits directly below the landing. Look through the transparent floor and follow the ropes from the drum, up through the core, over the pulleys at the boom tip and down to the frame. As the motor winds the ropes onto the drum, the cabin rises.',
           'Raise the cabin to 40 m. The lifting cables shorten above the frame, but the boom and the two outer guides stay in place.'],
-        note: 'Original design, shown schematically. Four ropes stand in for the lifting cables, and the motor, drum and route through the core are simple stand-ins: the real layout is not documented.',
-        evidence: 'Arup (1992, p. 14) places the motor room for the vertical support cables underground in the quay. No published drawing shows the room, its machines or the number and routing of the ropes, so the 3D room is an illustration.'
+        note: 'The motor room is beneath the quay. Its exact position, the drum and the path of the four ropes are illustrative.',
+        evidence: 'Arup (1992, p. 14) places the motor room for the vertical support cables underground in the quay. The sources we consulted do not show the machinery layout or specify how many ropes there are or where they run.'
       },
       {
         title: 'What keeps it in line?',
         story: 'A lift without a shaft still needs guides. Find the two taut cables, one on either side of the moving assembly.',
         choices: ['Base', 'Boom tip', 'Moving frame'],
-        info: ['Follow each guide through the see-through quay to a balance beam. A heavy weight hangs from each beam and pulls the guide’s end down, keeping it taut however the cabin moves. These weights tension the guides; they don’t lift the cabin.',
+        info: ['In this model, follow each guide through the transparent quay to a balance beam. A counterweight pulls the end of the guide down. The weights keep the guides taut; they don’t lift the cabin.',
           'At the tip, a rocking cradle balances the tension between the guides. Trace the two ends of the crosspiece.',
           'Slide the frame along the guides. The lifting cables change their exposed length; both guides continue past the cabin.'],
         note: 'Look for the pair of outer lines. The ropes in the middle are the lifting system.',
-        evidence: 'Arup (1992, p. 14) and figure 2 cover the counterweighted balance beams in the quay, the rocking cradle and the guided chassis. No drawing of the beams is published; their position, size and lever arrangement here are illustrative.'
+        evidence: 'Arup (1992, p. 14 and figure 2) describes the counterweighted beams in the quay, the rocking cradle and the guided chassis. The sources we consulted do not show the beam layout, so the positions, dimensions and lever arrangement are illustrative.'
       },
       {
         title: 'What turns?',
@@ -93,8 +93,8 @@ const Bigo = {};
         story: 'Stay at the window as the paving slips away. Watch the roof of Piazza delle Feste appear from above, then follow the line of the harbour.',
         choices: ['Cabin', 'Outside'],
         info: ['Drag to look around. The window turns with you.', 'Follow the visitor at the window as the cabin turns. The red guide fittings travel straight up. Drag to orbit.'],
-        note: 'Illustrative playback, not real ride timing. The height scale starts at boarding, not sea level.',
-        evidence: 'The operator and Porto Antico give 40 m. Sidercad’s structural sheet says about 50 m; we use the visitor figure. The operator confirms 360°, not when or how quickly the cabin turns.'
+        note: 'The model sets zero at boarding and shows one full turn on the way up. The timing is illustrative.',
+        evidence: 'The operator and Porto Antico give a ride height of 40 m, which we use here. Sidercad describes passengers rising above 50 m, not the height of the structure. The operator confirms a 360° turn but does not specify when or how fast the cabin turns.'
       },
       {
         title: 'Look back down',
@@ -114,11 +114,11 @@ const Bigo = {};
       [['Below', 'the drive sits under the quay'], ['Above', 'the boom carries the cables']],
       [['2', 'guide cables, tensioned below the quay'], ['1', 'rocking cradle at the boom tip']],
       [['360°', 'cabin rotation (operator)'], ['2', 'moving parts: frame and cabin']],
-      [['40 m', 'visitor figure (operator, Porto Antico)'], ['≈ 50 m', 'overall structure (Sidercad sheet)']],
-      [['360°', 'turn of the cabin during the ride'], ['40 m', 'above the boarding level']]
+      [['40 m', 'ride height'], ['360°', 'cabin rotation']],
+      [['360°', 'one turn during the simulated ascent'], ['40 m', 'above boarding in the model']]
     ],
     subtitle: 'A 3D guide', home: '← Stories', of: 'of', nextPrefix: 'Next: ',
-    walkCta: 'Walk to the cabin', walkFinish: 'Skip to the cabin', height: 'above boarding', rotation: 'cabin rotation',
+    walkCta: 'Walk to the cabin', walkFinish: 'Skip to the cabin', height: 'model height', rotation: 'simulated rotation',
     mapLabel: 'Calata Cattaneo · schematic', mapCity: 'City', mapHarbour: 'Harbour', mapOpen: 'Enlarge the quay plan', mapClose: 'Shrink the quay plan',
     canvas: '3D model. Drag to look around; scroll or pinch to zoom.',
     labels: 'Labels', reset: 'Reset view', clean: 'Hide guide', restore: 'Show guide', prev: 'Previous', next: 'Next',
@@ -160,20 +160,20 @@ const Bigo = {};
         story: 'Il motore non è dove forse te lo aspetti. Guarda sotto i tuoi piedi, poi osserva cosa cambia durante la salita.',
         choices: ['Banchina', 'Sala macchine', 'Solleva'],
         info: ['La cabina aspetta sulla banchina. Il lungo pennone bianco si sporge sull’acqua per sostenerla dall’alto.',
-          'La banchina diventa trasparente, come la cabina e il suo pavimento. Sotto l’imbarco c’è la sala macchine: un motore fa girare un tamburo che avvolge le funi di sollevamento. Le funi salgono nel nucleo, passano sulle pulegge in punta al pennone e scendono fino al telaio. Quando il tamburo le avvolge, la cabina sale.',
+          'Nel modello la sala macchine si trova proprio sotto l’imbarco. Guarda attraverso il pavimento trasparente e segui le funi: dal tamburo salgono nel nucleo centrale, passano sulle pulegge in punta al pennone e scendono fino al telaio. Quando il motore avvolge le funi sul tamburo, la cabina sale.',
           'Porta la cabina a 40 m. Il tratto delle funi di sollevamento sopra il telaio si accorcia, ma il pennone e le due guide laterali restano fermi.'],
-        note: 'Schema del progetto originale. Quattro funi rappresentano quelle di sollevamento; motore, tamburo e passaggio nel nucleo sono semplificati, perché la disposizione reale non è documentata.',
-        evidence: 'Arup (1992, p. 14) colloca sotto la banchina la sala macchine delle funi verticali. Nessun disegno pubblicato mostra la sala, i macchinari, il numero o il percorso delle funi: la sala in 3D è un’illustrazione.'
+        note: 'La sala macchine è sotto la banchina. La posizione esatta, il tamburo e il percorso delle quattro funi sono una ricostruzione illustrativa.',
+        evidence: 'Arup (1992, p. 14) colloca sotto la banchina la sala macchine delle funi verticali. Le fonti consultate non mostrano la disposizione dei macchinari né specificano il numero o il percorso delle funi.'
       },
       {
         title: 'Che cosa la guida?',
         story: 'Anche un ascensore senza vano ha bisogno di guide. Cerca le due funi tese ai lati del gruppo mobile.',
         choices: ['Base', 'Sommità', 'Telaio mobile'],
-        info: ['Segui ogni guida attraverso la banchina trasparente fino a un bilanciere. Da ciascuno pende un contrappeso che tira verso il basso l’estremità della guida e la tiene tesa, comunque si muova la cabina. Questi pesi tendono le guide, non sollevano la cabina.',
+        info: ['Nel modello, segui ogni fune guida attraverso la banchina trasparente fino a un bilanciere. Un contrappeso tira verso il basso l’estremità della fune. I contrappesi tengono tese le guide, non sollevano la cabina.',
           'In cima al pennone un telaio oscillante equilibra la tensione delle due guide. Segui le estremità della traversa.',
           'Fai scorrere il telaio. Varia la lunghezza visibile delle funi di sollevamento, mentre le due guide proseguono oltre la cabina.'],
         note: 'Cerca le due linee esterne. Le funi centrali sono il sistema di sollevamento.',
-        evidence: 'Arup (1992, p. 14) e figura 2: bilancieri con contrappesi sotto la banchina, telaio oscillante e supporto guidato. Non è pubblicato alcun disegno dei bilancieri: posizione, dimensioni e leve sono illustrative.'
+        evidence: 'Arup (1992, p. 14 e figura 2) descrive i bilancieri con contrappesi sotto la banchina, il telaio oscillante e il supporto guidato. Le fonti consultate non mostrano come sono disposti i bilancieri. Posizioni, dimensioni e schema delle leve sono indicativi.'
       },
       {
         title: 'Che cosa ruota?',
@@ -190,8 +190,8 @@ const Bigo = {};
         story: 'Resta al finestrino mentre il selciato si allontana. Guarda apparire dall’alto la copertura di Piazza delle Feste, poi segui il profilo del porto.',
         choices: ['Cabina', 'Esterno'],
         info: ['Trascina per guardarti intorno. Il finestrino gira con te.', 'Segui il passeggero al finestrino mentre la cabina ruota. Gli attacchi rossi sulle guide salgono in verticale. Trascina per girare intorno alla cabina.'],
-        note: 'I tempi sono illustrativi. Lo zero del modello è all’imbarco, non al livello del mare.',
-        evidence: 'Il gestore e Porto Antico indicano 40 m. La scheda strutturale di Sidercad riporta circa 50 m: adottiamo il dato per i visitatori. Il gestore conferma i 360°, ma non i tempi o la velocità di rotazione.'
+        note: 'Nel modello lo zero è al piano d’imbarco e la cabina compie un giro completo durante la salita. I tempi della corsa reale possono essere diversi.',
+        evidence: 'Per la salita usiamo i 40 m indicati dal gestore e da Porto Antico. Sidercad parla di passeggeri portati a oltre 50 m, non dell’altezza della struttura. Il gestore conferma la rotazione di 360° ma non specifica quando o a quale velocità ruoti la cabina.'
       },
       {
         title: 'Guarda in basso',
@@ -211,11 +211,11 @@ const Bigo = {};
       [['Sotto', 'il motore è sotto la banchina'], ['Sopra', 'il pennone regge le funi']],
       [['2', 'funi guida, tese sotto la banchina'], ['1', 'telaio oscillante in punta']],
       [['360°', 'rotazione della cabina (gestore)'], ['2', 'parti mobili: telaio e cabina']],
-      [['40 m', 'dato per i visitatori (gestore, Porto Antico)'], ['≈ 50 m', 'struttura complessiva (scheda Sidercad)']],
-      [['360°', 'giro della cabina durante la salita'], ['40 m', 'sopra il livello d’imbarco']]
+      [['40 m', 'altezza della salita'], ['360°', 'rotazione della cabina']],
+      [['360°', 'un giro durante la salita simulata'], ['40 m', 'sopra il piano d’imbarco nel modello']]
     ],
     subtitle: 'Guida in 3D', home: '← Storie', of: 'di', nextPrefix: 'Avanti: ',
-    walkCta: 'Cammina fino alla cabina', walkFinish: 'Salta alla cabina', height: 'sopra l’imbarco', rotation: 'rotazione della cabina',
+    walkCta: 'Cammina fino alla cabina', walkFinish: 'Salta alla cabina', height: 'quota nel modello', rotation: 'rotazione simulata',
     mapLabel: 'Calata Cattaneo · schema', mapCity: 'Città', mapHarbour: 'Porto', mapOpen: 'Ingrandisci la pianta', mapClose: 'Riduci la pianta',
     canvas: 'Modello 3D. Trascina per guardarti intorno; scorri o pizzica per lo zoom.',
     labels: 'Etichette', reset: 'Ripristina vista', clean: 'Nascondi guida', restore: 'Mostra guida', prev: 'Indietro', next: 'Avanti',
