@@ -10,6 +10,7 @@
 
 | Story | Focus | Languages | Details |
 |---|---|---|---|
+| **[Via Garibaldi & Palazzo Rosso](rolli/)** | Walk Via Garibaldi, explore five floor plans, stroll beneath the frescoes of the second piano nobile and look out over Genoa | EN / IT | [Story README](rolli/README.md) |
 | **[Ascensore Montegalletto](montegalletto/)** | How the world’s only horizontal-funicular-to-vertical-elevator hybrid connects Via Balbi to Corso Dogali & Castello d’Albertis | EN / IT | [Story README](montegalletto/README.md) |
 | **[La Lanterna di Genova](lanterna/)** | Explore the 365-step stairwell, rotating `OR 700` Fresnel optics and `Fl(2) W 20s` signal of the Mediterranean’s tallest lighthouse, from the medieval watchtower to today | EN / IT | [Story README](lanterna/README.md) |
 | **[Il Bigo: Tra cavi e nuvole](bigo/)** | Walk along Calata Cattaneo, explore the lift below the quay and ride 40 metres above the Porto Antico | EN / IT | [Story README](bigo/README.md) |
@@ -24,6 +25,14 @@
 genova-stories/
 ├── index.html          # Bilingual (EN/IT) landing hub
 ├── shared/             # Three.js r128, GLTFLoader and Genoa flag artwork
+├── rolli/              # Via Garibaldi & Palazzo Rosso (seven stops)
+│   ├── README.md
+│   ├── index.html
+│   ├── style.css
+│   ├── data/           # Baked city survey, roof planes, terrain and museum plans
+│   ├── js/             # Street walk, five-floor cutaway, room studies and EN/IT guide
+│   ├── media/          # Preview, paintings and Four Seasons vaults
+│   └── tools/          # City and museum plan data preparation
 ├── bigo/               # Il Bigo: Tra cavi e nuvole
 │   ├── README.md
 │   ├── index.html

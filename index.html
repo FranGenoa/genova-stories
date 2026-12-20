@@ -152,6 +152,19 @@ footer a { color: var(--ink); text-decoration: underline; text-underline-offset:
   </p>
 
   <main class="grid">
+    <a class="card" href="./rolli/" id="rolli">
+      <div class="thumb">
+        <img src="rolli/media/preview.png" alt="Via Garibaldi & Palazzo Rosso in 3D">
+        <span class="badge" data-i18n="rl_badge">Interactive 3D · 7 stops</span>
+      </div>
+      <div class="card-body">
+        <div class="meta" data-i18n="rl_meta">Architecture · Strada Nuova</div>
+        <h2 data-i18n="rl_title">Via Garibaldi &amp; Palazzo Rosso</h2>
+        <p data-i18n="rl_desc">Walk Via Garibaldi to number 18. Explore five floor plans, walk beneath the painted ceilings of the second piano nobile and see Genoa through the Loggia’s arches.</p>
+        <span class="cta" data-i18n="ln_cta">Launch 3D guide →</span>
+      </div>
+    </a>
+
     <a class="card" href="./montegalletto/">
       <div class="thumb">
         <img src="montegalletto/media/preview.png" alt="Ascensore Castello d'Albertis–Montegalletto in 3D">
@@ -242,6 +255,10 @@ footer a { color: var(--ink); text-decoration: underline; text-underline-offset:
       eyebrow: 'Interactive 3D Guides · Genova',
       title: 'Genova Stories',
       lead: 'Interactive 3D stories about Genoa’s engineering, history and everyday traditions.',
+      rl_badge: 'Interactive 3D · 7 stops',
+      rl_meta: 'Architecture · Strada Nuova',
+      rl_title: 'Via Garibaldi & Palazzo Rosso',
+      rl_desc: 'Walk Via Garibaldi to number 18. Explore five floor plans, walk beneath the painted ceilings of the second piano nobile and see Genoa through the Loggia’s arches.',
       bg_badge: 'Interactive 3D · 7 stops',
       bg_meta: 'Engineering & Architecture · Porto Antico, 1992',
       bg_title: 'Il Bigo: Tra cavi e nuvole',
@@ -274,6 +291,10 @@ footer a { color: var(--ink); text-decoration: underline; text-underline-offset:
       eyebrow: 'Guide Interattive in 3D · Genova',
       title: 'Genova Stories',
       lead: 'Storie interattive in 3D dedicate all’ingegneria, alla storia e alle tradizioni quotidiane di Genova.',
+      rl_badge: '3D interattivo · 7 tappe',
+      rl_meta: 'Architettura · Strada Nuova',
+      rl_title: 'Via Garibaldi e Palazzo Rosso',
+      rl_desc: 'Percorri via Garibaldi fino al civico 18. Esplora le cinque piante, cammina sotto le volte affrescate del secondo piano nobile e ammira Genova dalle arcate della Loggia.',
       bg_badge: '3D Interattivo · 7 tappe',
       bg_meta: 'Ingegneria e architettura · Porto Antico, 1992',
       bg_title: 'Il Bigo: Tra cavi e nuvole',
@@ -308,7 +329,7 @@ footer a { color: var(--ink); text-decoration: underline; text-underline-offset:
     const d = DICT[lang] || DICT.en;
     document.documentElement.lang = lang;
     document.title = d.pageTitle;
-    for (const story of ['bigo', 'focaccia']) {
+    for (const story of ['rolli', 'bigo', 'focaccia']) {
       document.getElementById(story).href = `./${story}/${lang === 'it' ? '?lang=it' : ''}`;
     }
     document.querySelectorAll('[data-i18n]').forEach((el) => {
