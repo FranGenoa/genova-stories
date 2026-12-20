@@ -3,11 +3,11 @@
 // The same visitor, steering and route finder serve the street and palace.
 (function (R, T) {
   const door = [2, -.6];
-  const start = [76, -4.6];
+  const start = [76, -2.93], bend = [10, -3.5];
+  R.streetRoute = [start, bend, door];
   const inside = [2, 4.35];
   const initialYaw = Math.atan2(start[0] - door[0], start[1] - door[1]);
-  // The paved street between the façades; buildings are cut out with their survey footprints.
-  const band = { x0: -46, x1: 212, z0: -6.1, z1: -.35 };
+  const streetPitch = .09;
   const smooth = t => (t = T.MathUtils.clamp(t, 0, 1)) * t * (3 - 2 * t);
 
   function visitor(scene, { mesh, box, material, colors }) {
@@ -167,8 +167,13 @@
       }
       return false;
     }
-    const portal = (px, pz) => Math.abs(px - door[0]) < 1.25 && pz > band.z1 - .1 && pz < 1.2;
-    const street = (px, pz) => px > band.x0 && px < band.x1 && pz > band.z0 && pz < band.z1 && !built(px, pz);
+    const portal = (px, pz) => Math.abs(px - door[0]) < 1.25 && pz > -.65 && pz < 1.2;
+    function street(px, pz) {
+      // Keep shoulders and camera clear of projecting sills and the forecourt corners.
+      const edge = RolliStreet.outline, pad = .55;
+      return inRing(edge, px - pad, pz - pad) && inRing(edge, px + pad, pz - pad) &&
+        inRing(edge, px - pad, pz + pad) && inRing(edge, px + pad, pz + pad) && !built(px, pz);
+    }
     // The follow camera can look over the stairwell, but walking stops at the landing.
     const cameraClear = (px, pz) => level >= 0 ? indoor(px, pz) : portal(px, pz) || street(px, pz);
     const clear = (px, pz) => cameraClear(px, pz) && !(level >= 0 && px > stair.x0 - .3 && px < stair.x1 + .3 &&
@@ -225,7 +230,7 @@
       level = -1;
       [x, z] = start;
       yaw = initialYaw;
-      pitch = .26;
+      pitch = streetPitch;
       person.rotation.y = yaw;
       person.visible = true;
       entry = 0;
@@ -261,21 +266,24 @@
     function guide() {
       if (entry) return;
       keys.clear();
-      yaw = Math.atan2(x - door[0], z - door[1]);
-      pitch = .26;
-      route = pathTo(door[0], door[1]);
+      const viaCentre = x > bend[0];
+      const waypoint = viaCentre ? bend : door;
+      yaw = Math.atan2(x - waypoint[0], z - waypoint[1]);
+      pitch = streetPitch;
+      route = pathTo(...waypoint);
+      if (viaCentre && route.length) route.push(door);
     }
     function followTarget() {
       const dx = Math.sin(yaw), dz = Math.cos(yaw);
       let d = 0;
-      while (d < (level >= 0 ? 3.1 : 4.8) && cameraClear(x + dx * (d + .1), z + dz * (d + .1))) d += .1;
+      while (d < (level >= 0 ? 3.1 : 6.2) && cameraClear(x + dx * (d + .1), z + dz * (d + .1))) d += .1;
       return [d, dx, dz];
     }
     function follow() {
       let [d, dx, dz] = followTarget();
       if (level >= 0) d *= 1 - smooth((pitch - .14) / .45);
       const y = ground(x, z);
-      camera.position.set(x + d * dx, y + 1.73 + (level >= 0 ? .19 : .096) * d, z + d * dz);
+      camera.position.set(x + d * dx, y + 1.73 + (level >= 0 ? .19 : .055) * d, z + d * dz);
       aim.set(x - dx * 3, y + 1.91 + (d + 3) * Math.tan(pitch), z - dz * 3);
       camera.lookAt(aim);
       person.visible = d > 1.08;
@@ -292,7 +300,7 @@
     }
     function view(aspect, up = false) {
       const near = smooth(entry / .34), inward = smooth((entry - .24) / .63), approach = smooth((entry - .34) / .66);
-      camera.fov = (level >= 0 ? 79 : 62) + T.MathUtils.clamp((1.12 - aspect) * 42, 0, 29);
+      camera.fov = (level >= 0 ? 79 : 64) + T.MathUtils.clamp((1.12 - aspect) * 42, 0, 29);
       person.position.set(x, ground(x, z), z);
       if (up || (level >= 0 && pitch >= .59)) {
         person.visible = false;
@@ -341,7 +349,7 @@
         const ratio = Math.min(1, distance / Math.max(.0001, len));
         dx = (a - x) * ratio;
         dz = (b - z) * ratio;
-        if (level >= 0 && len > .02) {
+        if ((level >= 0 || route[0] === door) && len > .02) {
           const turn = Math.atan2(x - a, z - b) - yaw;
           yaw += Math.atan2(Math.sin(turn), Math.cos(turn)) * Math.min(1, dt * 7);
         }
@@ -396,7 +404,7 @@
           pitch = T.MathUtils.clamp(pitch + dy * .004, -.53, level >= 0 ? 1.55 : 1.15);
         }
       },
-      look() { yaw = person.rotation.y; pitch = level >= 0 ? -.12 : .26; },
+      look() { yaw = person.rotation.y; pitch = level >= 0 ? -.12 : streetPitch; },
       clear,
       get facing() { return person.rotation.y; },
       get level() { return level; },

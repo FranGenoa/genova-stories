@@ -180,26 +180,43 @@ window.RolliStreet = (function () {
     return trees;
   }
 
-  // Build Via Garibaldi slate basoli roadway & travertine curbs
+  // CTC 2018 UN_VOL frontage breaks [x, uphill z, harbour z], in metres.
+  // Bridge side lanes, but follow the two returns into the Torrette forecourt.
+  const sections = [
+    [-46, -7.05, 0], [-17.65, -7.45, -.05], [-11.85, -7.35, 0],
+    [3.5, -7.1, 0], [14.6, -6.92, 0], [17, -6.9, .2],
+    [23.3, -6.88, .35], [23.3, -6.88, 3.5], [47.85, -6.72, 3.55], [47.85, -6.72, .8],
+    [56.3, -6.65, .85], [80.55, -6.54, .7], [84.3, -6.52, 1.3],
+    [113.6, -6.3, 1.8], [118.5, -6.25, 1.6], [147.3, -6.05, 1.85],
+    [151.5, -6.05, 2.35], [179.5, -5.85, 2.65], [184, -5.8, 1.95], [212, -5.6, 2.4]
+  ];
+  const outline = sections.map(([x, north]) => [x, north])
+    .concat(sections.map(([x, , south]) => [x, south]).reverse());
+
   function buildViaGaribaldi(dark) {
-    const grp = new THREE.Group();
-    grp.name = 'via-garibaldi-paving';
-    const xMin = -92, xMax = 215, steps = 64;
     const geo = new THREE.BufferGeometry();
     const pos = [], norm = [], uv = [], idx = [];
-    for (let i = 0; i <= steps; i++) {
-      const t = i / steps;
-      const x = xMin + (xMax - xMin) * t;
-      const y = viaGaribaldiY(x) + 0.08;
-      // The façades drift eastwards and the forecourt of Palazzo delle Torrette is recessed.
-      const edge = Math.max(0, x * .012);
-      pos.push(x, y, -8 + edge * .75, x, y, .7 + edge);
-      norm.push(0, 1, 0, 0, 1, 0);
-      uv.push(t * 28, 0, t * 28, 1);
-      if (i < steps) {
-        const a = i * 2, b = a + 1, c = a + 2, d = a + 3;
-        idx.push(a, b, c, b, d, c);
+    // Split at each terrain sample. Keep the same stone size through the wider forecourt.
+    const spans = [[-92, -8, .7], ...sections, [215, -5.6, 2.4]];
+    function course(x, north, south, join = true) {
+      const y = viaGaribaldiY(x) + .08;
+      const a = pos.length / 3;
+      if (join) idx.push(a - 2, a - 1, a, a - 1, a + 1, a);
+      for (const z of [north - .2, south + .2]) {
+        pos.push(x, y, z);
+        norm.push(0, 1, 0);
+        uv.push(x / 5.6, z / 5.6);
       }
+    }
+    course(...spans[0], false);
+    for (let i = 1; i < spans.length; i++) {
+      const [x0, n0, s0] = spans[i - 1], [x1, n1, s1] = spans[i];
+      for (const [x] of S.street) {
+        if (x <= x0 || x >= x1) continue;
+        const t = (x - x0) / (x1 - x0);
+        course(x, n0 + (n1 - n0) * t, s0 + (s1 - s0) * t);
+      }
+      course(x1, n1, s1, x1 !== x0);
     }
     geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
     geo.setAttribute('normal', new THREE.Float32BufferAttribute(norm, 3));
@@ -210,42 +227,26 @@ window.RolliStreet = (function () {
     const cv = document.createElement('canvas');
     cv.width = 256; cv.height = 256;
     const ctx = cv.getContext('2d');
-    ctx.fillStyle = dark ? '#3b3d42' : '#8a8680';
+    ctx.fillStyle = dark ? '#3b3d42' : '#807e7b';
     ctx.fillRect(0, 0, 256, 256);
     for (let r = 0; r < 16; r++) {
       for (let c = 0; c < 8; c++) {
         const j = ((r * 13 + c * 7) % 11) - 5;
-        const v = (dark ? 62 : 138) + j * 2;
+        const v = (dark ? 76 : 158) + j * 1.5;
         ctx.fillStyle = `rgb(${v},${v - 2},${v - 5})`;
         const ox = (r % 2) * 16;
-        ctx.fillRect((c * 32 + ox) % 256 + 1, r * 16 + 1, 30, 14);
+        ctx.fillRect(c * 32 + ox, r * 16, 31, 15);
+        if (ox && c === 7) ctx.fillRect(0, r * 16, 15, 15);
       }
     }
-    // Side stone borders
-    ctx.fillStyle = dark ? '#55524c' : '#c6bfb3';
-    ctx.fillRect(0, 0, 256, 18);
-    ctx.fillRect(0, 238, 256, 18);
-
     const tex = new THREE.CanvasTexture(cv);
     tex.encoding = THREE.sRGBEncoding;
     tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
     tex.anisotropy = 4;
     const road = new THREE.Mesh(geo, new THREE.MeshLambertMaterial({ map: tex }));
+    road.name = 'via-garibaldi-paving';
     road.receiveShadow = true;
-    grp.add(road);
-    // Keep the stone courses straight through the recess rather than stretching the road texture.
-    const apron = new THREE.PlaneGeometry(30, 3.7);
-    apron.rotateX(-PI / 2);
-    const apronTex = tex.clone();
-    apronTex.repeat.set(2.74, .42);
-    apronTex.offset.set(0, .24);
-    apronTex.needsUpdate = true;
-    const forecourt = new THREE.Mesh(apron, new THREE.MeshLambertMaterial({ map: apronTex }));
-    forecourt.position.set(35.6, viaGaribaldiY(35.6) + .07, 2.55);
-    forecourt.rotation.z = -.006;
-    grp.add(forecourt);
-
-    return grp;
+    return road;
   }
 
   // As in Bigo, the 20 m glass sphere rises 15.2 m above the quay.
@@ -769,10 +770,8 @@ window.RolliStreet = (function () {
     sea.position.set(-200, S.meta.sea_y, 1700);
     root.add(sea);
 
-    // 4. Via Garibaldi slate pavement + Palazzo Rosso threshold runner
-    const paving = buildViaGaribaldi(dark);
-    paving.traverse(m => { if (m.isMesh) m.receiveShadow = true; });
-    root.add(paving);
+    // 4. Via Garibaldi and the Palazzo delle Torrette forecourt
+    root.add(buildViaGaribaldi(dark));
     for (const group of [nearMesh, trees]) {
       group.traverse(m => { if (m.isMesh) m.castShadow = m.receiveShadow = true; });
     }
@@ -803,5 +802,5 @@ window.RolliStreet = (function () {
     };
   }
 
-  return { build: build, viaGaribaldiY: viaGaribaldiY, groundY: streetGroundY };
+  return { build, outline, viaGaribaldiY, groundY: streetGroundY };
 })();

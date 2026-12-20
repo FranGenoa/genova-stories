@@ -13,7 +13,7 @@
   // Street plan: palaces either side of Via Garibaldi, numbered as in the Rolli list.
   function street(s, ui) {
     const fx = x => 40 + (x + 50) * 2.2, fy = z => 210 + z * 3.2;
-    let body = `<path d="M${fx(-50)} ${fy(-9.2)}H${fx(215)} M${fx(-50)} ${fy(0)}H${fx(215)}" stroke="${muted}"/>`;
+    let body = poly(RolliStreet.outline, fx, fy, muted);
     for (const r of S.rolli) {
       const rosso = r.num === 18, w = r.w * 1.5, depth = 70;
       const x = fx(r.fx) - w / 2, y = r.side === 'N' ? fy(-9.2) - 14 - depth : fy(0) + 14;
@@ -24,9 +24,10 @@
         : String(r.num);
       body += text(fx(r.fx), y + depth / 2 + 5, label, color, s.stop === 1 && s.phase === 1 ? 11 : 15);
     }
-    if (s.stop === 0) body += `<path d="M${fx(76)} ${fy(-4.6)}H${fx(2) + 8}" stroke="${accent}" stroke-width="3" stroke-dasharray="7 6"/>` +
-      `<circle cx="${fx(76)}" cy="${fy(-4.6)}" r="6" fill="${accent}" stroke="none"/>`;
-    body += text(fx(82), fy(-4.6) + 22, ui.pins.street, muted, 13);
+    const [x, z] = R.streetRoute[0];
+    if (s.stop === 0) body += `<polyline points="${R.streetRoute.map(([a, b]) => `${fx(a)},${fy(b)}`).join(' ')}" stroke="${accent}" stroke-width="3" stroke-dasharray="7 6"/>` +
+      `<circle cx="${fx(x)}" cy="${fy(z)}" r="6" fill="${accent}" stroke="none"/>`;
+    body += text(fx(82), fy(z) + 22, ui.pins.street, muted, 13);
     return svg(680, 420, body);
   }
 

@@ -206,7 +206,8 @@
         }
       } else if (stop === 1) {
         pin('rosso', V(2, 25, 0));
-        pin('street', V(10, ground(10) + 1, -4.6));
+        const [x, z] = R.streetRoute[1];
+        pin('street', V(x, ground(x) + 1, z));
       } else if (stop === 3) {
         for (const room of P.rooms) if (room.floor === phase) roomPin(room);
       } else if (stop === 5 && phase === 1) {

@@ -57,9 +57,9 @@
         blocks.append(p);
       }
     }
-    $('#mapStreet').setAttribute('d', mapPath([[-48, -9.2], [240, -9.2], [240, 0], [-48, 0]]));
+    $('#mapStreet').setAttribute('d', mapPath(RolliStreet.outline));
     $('#mapRosso').setAttribute('d', mapPath(window.PALAZZO.footprint.main));
-    $('#mapRoute').setAttribute('d', `M${mapX(76)} ${mapY(-4.6)}H${mapX(2)}V${mapY(0)}`);
+    $('#mapRoute').setAttribute('d', 'M' + R.streetRoute.map(([x, z]) => `${mapX(x)} ${mapY(z)}`).join('L'));
   }
 
   /* Transit line, as in Montegalletto: one coloured segment per act. */
