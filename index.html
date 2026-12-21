@@ -152,6 +152,19 @@ footer a { color: var(--ink); text-decoration: underline; text-underline-offset:
   </p>
 
   <main class="grid">
+    <a class="card" href="./sauro/" id="sauro">
+      <div class="thumb">
+        <img src="sauro/media/preview.png" alt="The S 518 Nazario Sauro moored in the Darsena">
+        <span class="badge" data-i18n="sr_badge">Interactive 3D · 8 stops</span>
+      </div>
+      <div class="card-body">
+        <div class="meta" data-i18n="sr_meta">Naval History · Darsena, 1980–2002</div>
+        <h2 data-i18n="sr_title">Il Sauro: Sessantaquattro metri di silenzio</h2>
+        <p data-i18n="sr_desc">Walk along Calata De Mari to the S 518 Nazario Sauro. See the hull below the waterline, then go aboard from the propulsion motor to the torpedo room.</p>
+        <span class="cta" data-i18n="ln_cta">Launch 3D guide →</span>
+      </div>
+    </a>
+
     <a class="card" href="./rolli/" id="rolli">
       <div class="thumb">
         <img src="rolli/media/preview.png" alt="Via Garibaldi & Palazzo Rosso in 3D">
@@ -255,6 +268,10 @@ footer a { color: var(--ink); text-decoration: underline; text-underline-offset:
       eyebrow: 'Interactive 3D Guides · Genova',
       title: 'Genova Stories',
       lead: 'Interactive 3D stories about Genoa’s engineering, history and everyday traditions.',
+      sr_badge: 'Interactive 3D · 8 stops',
+      sr_meta: 'Naval History · Darsena, 1980–2002',
+      sr_title: 'Il Sauro: Sessantaquattro metri di silenzio',
+      sr_desc: 'Walk along Calata De Mari to the S 518 Nazario Sauro. See the hull below the waterline, then go aboard from the propulsion motor to the torpedo room.',
       rl_badge: 'Interactive 3D · 7 stops',
       rl_meta: 'Architecture · Strada Nuova',
       rl_title: 'Via Garibaldi & Palazzo Rosso',
@@ -291,6 +308,10 @@ footer a { color: var(--ink); text-decoration: underline; text-underline-offset:
       eyebrow: 'Guide Interattive in 3D · Genova',
       title: 'Genova Stories',
       lead: 'Storie interattive in 3D dedicate all’ingegneria, alla storia e alle tradizioni quotidiane di Genova.',
+      sr_badge: '3D interattivo · 8 tappe',
+      sr_meta: 'Storia navale · Darsena, 1980–2002',
+      sr_title: 'Il Sauro: Sessantaquattro metri di silenzio',
+      sr_desc: 'Percorri Calata De Mari fino al sommergibile S 518 Nazario Sauro. Guarda lo scafo sotto la linea di galleggiamento, poi sali a bordo dal motore di propulsione alla camera di lancio.',
       rl_badge: '3D interattivo · 7 tappe',
       rl_meta: 'Architettura · Strada Nuova',
       rl_title: 'Via Garibaldi e Palazzo Rosso',
@@ -329,7 +350,7 @@ footer a { color: var(--ink); text-decoration: underline; text-underline-offset:
     const d = DICT[lang] || DICT.en;
     document.documentElement.lang = lang;
     document.title = d.pageTitle;
-    for (const story of ['rolli', 'bigo', 'focaccia']) {
+    for (const story of ['sauro', 'rolli', 'bigo', 'focaccia']) {
       document.getElementById(story).href = `./${story}/${lang === 'it' ? '?lang=it' : ''}`;
     }
     document.querySelectorAll('[data-i18n]').forEach((el) => {

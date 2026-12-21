@@ -10,6 +10,7 @@
 
 | Story | Focus | Languages | Details |
 |---|---|---|---|
+| **[Il Sauro: Sessantaquattro metri di silenzio](sauro/)** | Walk Calata De Mari to the S 518 Nazario Sauro, see the hull below the waterline and go aboard from the propulsion motor to the torpedo room | EN / IT | [Story README](sauro/README.md) |
 | **[Via Garibaldi & Palazzo Rosso](rolli/)** | Walk Via Garibaldi, explore five floor plans, stroll beneath the frescoes of the second piano nobile and look out over Genoa | EN / IT | [Story README](rolli/README.md) |
 | **[Ascensore Montegalletto](montegalletto/)** | How the world’s only horizontal-funicular-to-vertical-elevator hybrid connects Via Balbi to Corso Dogali & Castello d’Albertis | EN / IT | [Story README](montegalletto/README.md) |
 | **[La Lanterna di Genova](lanterna/)** | Explore the 365-step stairwell, rotating `OR 700` Fresnel optics and `Fl(2) W 20s` signal of the Mediterranean’s tallest lighthouse, from the medieval watchtower to today | EN / IT | [Story README](lanterna/README.md) |
@@ -25,6 +26,15 @@
 genova-stories/
 ├── index.html          # Bilingual (EN/IT) landing hub
 ├── shared/             # Three.js r128, GLTFLoader and Genoa flag artwork
+├── sauro/              # Il Sauro: Sessantaquattro metri di silenzio (eight stops)
+│   ├── README.md
+│   ├── RESEARCH.md     # Source audit and open questions
+│   ├── index.html
+│   ├── style.css
+│   ├── data/           # Baked Darsena, buildings, terrain and quay walk
+│   ├── js/             # Shared hull frame, hull, interior, quay walk and EN/IT guide
+│   ├── media/          # Preview image
+│   └── tools/          # Optional city data refresh
 ├── rolli/              # Via Garibaldi & Palazzo Rosso (seven stops)
 │   ├── README.md
 │   ├── index.html
