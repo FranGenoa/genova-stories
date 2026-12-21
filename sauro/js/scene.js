@@ -22,6 +22,7 @@
     const { V, mesh, box, material } = port;
 
     const hull = S.hull(pal);
+    port.lightHull(hull.group);
     scene.add(hull.group);
     const inner = S.interior(pal);
     scene.add(inner.group);
@@ -94,7 +95,6 @@
       inner.group.visible = aboardNow || cut;
       inner.setClip(cut ? [hull.section] : null);
       inner.setFocus(null);
-      if (port.setWater) port.setWater(stop === 1 && phase > 0 ? 'clear' : 'normal');
       walk.person.visible = stop === 0;
     }
 
@@ -123,10 +123,19 @@
       camera.fov = 54;
       // cap keeps the camera over open water; beyond it the view widens instead of backing off.
       function orbit(centre, distance, bearing, elevation, extent, low = .05, cap = Infinity) {
-        const el = T.MathUtils.clamp(elevation + pitch, low, 1.46);
         const az = yaw + bearing;
         const want = Math.max(distance, extent / fit) * zoom;
         const radius = Math.min(want, cap);
+        if (stop === 1) {
+          // Rise over the quay on the landward half of the orbit. The line of sight
+          // must clear both the quay lip and the gallery over Calata De Mari.
+          const towardQuay = Math.cos(az);
+          const rim = (F.quay.top + 1.3 - centre.y) / F.quay.face;
+          const roof = ((S.city?.landmarks.residence.attic || 21.5) + 1 - centre.y) / 14;
+          const clearance = Math.atan(Math.max(rim, roof) * Math.max(0, towardQuay));
+          low = T.MathUtils.lerp(low, Math.max(.35, clearance + .13), T.MathUtils.smoothstep(towardQuay, -.45, -.1));
+        }
+        const el = T.MathUtils.clamp(elevation + pitch, low, 1.46);
         if (want > cap) camera.fov = Math.min(100, 2 * T.MathUtils.radToDeg(Math.atan(Math.tan(T.MathUtils.degToRad(camera.fov / 2)) * want / cap)));
         camera.position.set(Math.sin(az) * Math.cos(el), Math.sin(el), Math.cos(az) * Math.cos(el))
           .multiplyScalar(radius).add(centre);
@@ -147,7 +156,7 @@
       } else if (stop === 1) {
         if (phase === 0) orbit(V(1, 2, 0), 48, Math.PI - .62, .2, 74);
         // The yacht pontoon opposite lies about 42 m off the port side, the head quay 32 m astern.
-        else if (phase === 1) orbit(V(-2, -1.6, 0), 32, Math.PI - .28, -.11, 72, -.16, 32);
+        else if (phase === 1) orbit(V(1.6, -1.6, 0), 32, Math.PI - .14, -.11, 76, -.16, 32);
         else orbit(V(2, -.4, 0), 34, Math.PI - .04, .16, 70, -.1, 34);
       } else if (scoping(stop, phase)) {
         const toward = (pins.galata || V(-120, 0, 60)).clone();
@@ -178,6 +187,7 @@
         camera.quaternion.copy(tween.quat).slerp(goal.quat, k);
         camera.fov = tween.fov + (goal.fov - tween.fov) * k;
       }
+      if (!aboard(stop, phase)) port.setWater(camera.position.y, stop === 1 && phase > 0, s.waterTime);
       camera.updateProjectionMatrix();
       camera.updateMatrixWorld();
       renderer.render(scene, camera);

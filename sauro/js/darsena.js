@@ -38,8 +38,8 @@
       m.quaternion.setFromUnitVectors(up, b.clone().sub(a).normalize());
       return m;
     }
-    // Static repetitions (railings, ripples, viaduct spans) share a single draw call.
-    const blocks = [], ripples = [];
+    // Static repetitions (railings, bollards and piers) share a single draw call.
+    const blocks = [], cabins = [], wheels = [];
     const block = (tint, w, h, d, x, y, z, yaw = 0, list = blocks) => list.push({ tint, w, h, d, x, y, z, yaw });
     // A box of length w from (ax, az) to (bx, bz).
     const beam = (tint, ax, az, bx, bz, h, d, y) =>
@@ -82,21 +82,106 @@
     sun.position.set(-110, 95, -60);
     scene.add(sun);
 
-    // Sea at y = 0, the museum waterline. In 'clear' mode it turns to a veil to show the hull below.
-    const sea = mix(mix(blue, green, .38), slate, .38);
+    // Keep the surface at the museum waterline. Two drifting scales of filtered noise
+    // disturb the reflection and project the same light pattern onto submerged surfaces.
+    const sea = mix(mix(blue, green, .55), slate, .32);
+    const deep = mix(sea, slate, .62);
+    const noise = new Uint8Array(128 * 128 * 4);
+    for (let i = 0; i < noise.length; i++) noise[i] = hash(i) * 255;
+    const texture = new T.DataTexture(noise, 128, 128);
+    texture.wrapS = texture.wrapT = T.RepeatWrapping;
+    texture.generateMipmaps = true;
+    texture.minFilter = T.LinearMipmapLinearFilter;
+    texture.magFilter = T.LinearFilter;
+    texture.needsUpdate = true;
+    const passageBounds = new T.Vector4(0, 0, 0, 0);
+    const waterUniforms = {
+      uNoise: { value: texture }, uTime: { value: 0 }, uDive: { value: 0 }, uPassage: { value: passageBounds },
+      uSea: { value: linear(sea) }, uDeep: { value: linear(deep) },
+      uSky: { value: linear(mix(horizon, blue, .34)) }, uSun: { value: sun.position.clone().normalize() },
+    };
+    function harbourShader(mat, key, shading) {
+      mat.customProgramCacheKey = () => 'darsena-' + key;
+      mat.onBeforeCompile = shader => {
+        Object.assign(shader.uniforms, waterUniforms);
+        shader.vertexShader = shader.vertexShader
+          .replace('#include <common>', '#include <common>\nvarying vec3 vPort;')
+          .replace('#include <project_vertex>', `#include <project_vertex>
+            vec4 localPoint = vec4(transformed, 1.);
+            #ifdef USE_INSTANCING
+              localPoint = instanceMatrix * localPoint;
+            #endif
+            vPort = (modelMatrix * localPoint).xyz;`);
+        shader.fragmentShader = shader.fragmentShader
+          .replace('#include <common>', `#include <common>
+            varying vec3 vPort;
+            uniform sampler2D uNoise;
+            uniform float uTime, uDive;
+            uniform vec4 uPassage;
+            uniform vec3 uSea, uDeep, uSky, uSun;
+            vec3 swell(vec2 p) {
+              vec2 t = vec2(.002, -.0014) * uTime;
+              vec3 a = texture2D(uNoise, p * vec2(.009, .023) + t).rgb;
+              vec3 b = texture2D(uNoise, mat2(.031, .014, -.027, .057) * p - t.yx).rgb;
+              return a + .55 * b - .775;
+            }`)
+          .replace('#include <envmap_fragment>', `#include <envmap_fragment>\n${shading}`);
+      };
+    }
+    const submerged = `
+      if (vPort.y < 0.) {
+        float depth = -vPort.y;
+        vec2 p = vPort.xz + uSun.xz * depth;
+        vec3 light = swell(p * .58);
+        float lace = 1. - smoothstep(.012, .10, abs(light.z + .23 * light.x));
+        float glow = (.035 + .16 * lace) * (.65 + light.y) * exp(-.095 * depth);
+        outgoingLight = mix(outgoingLight * vec3(.64, .91, .98), uDeep, .15 + .45 * smoothstep(0., 9., depth));
+        outgoingLight += (uSea + outgoingLight) * glow;
+      }`;
+    function lightHull(group) {
+      const mats = new Set();
+      group.traverse(o => { if (o.isMesh) mats.add(o.material); });
+      for (const mat of mats) harbourShader(mat, 'hull', submerged + `
+        outgoingLight *= 1. - uDive * .46 * smoothstep(0., 3.5, -vPort.y);`);
+    }
     const reachSea = city ? 20000 : 450;
     const seaGeometry = new T.PlaneGeometry(2 * reachSea, 2 * reachSea);
     seaGeometry.rotateX(-Math.PI / 2);
-    const waterMaterial = new T.MeshPhongMaterial({
-      color: linear(sea), specular: linear(mix(sea, paper, .45)), shininess: 60, side: T.DoubleSide,
-      transparent: true, opacity: 1,
-    });
+    const waterMaterial = new T.MeshBasicMaterial({ side: T.DoubleSide, transparent: true, fog: false });
+    harbourShader(waterMaterial, 'water', `
+      vec3 eye = normalize(cameraPosition - vPort);
+      vec3 wave = swell(vPort.xz) + .38 * swell(vPort.xz * 3.6);
+      vec3 normalWater = normalize(vec3(.18 * wave.x, 1., .26 * wave.y));
+      float facing = min(1., abs(dot(eye, normalWater)));
+      float fresnel = pow(1. - facing, 4.);
+      vec3 reflectDir = reflect(-eye, normalWater);
+      float glint = pow(max(0., dot(reflectDir, uSun)), 150.);
+      vec3 surface = mix(uDeep, uSea, .64 + .43 * wave.z);
+      surface = mix(surface, uSky, .012 + .26 * fresnel) + uSky * glint;
+      float boat = length(vec2(max(0., abs(vPort.x) - 24.), vPort.z));
+      surface *= .52 + .48 * smoothstep(3., 10., boat + wave.z);
+      surface = mix(surface, uSky, smoothstep(450., 3200., distance(cameraPosition, vPort)));
+      // Looking up through water, grazing rays reflect the basin rather than the city.
+      float windowLight = smoothstep(.51, .78, facing);
+      vec3 underside = mix(uDeep, uSea, .4 + .55 * wave.z + .42 * reflectDir.y);
+      underside += uSky * (.024 + .39 * windowLight + .39 * facing * facing);
+      underside += uSea * smoothstep(.24, .67, wave.x + wave.y * .34) * 1.15;
+      outgoingLight = mix(surface, underside, uDive);
+      // Retain a band of transmission towards the boat so the labelled fittings stay visible.
+      float through = 1. - smoothstep(8., 19., boat);
+      diffuseColor.a = mix(opacity, .96 - .37 * windowLight - .48 * through, uDive);`);
     const water = mesh(scene, seaGeometry, waterMaterial);
-    water.renderOrder = 2;
-    // The Darsena floor, about 9 m down, seen through the veil in 'clear' mode.
+    water.renderOrder = 4;
+    const bedY = -9;
     const bedGeometry = new T.PlaneGeometry(600, 600);
     bedGeometry.rotateX(-Math.PI / 2);
-    mesh(scene, bedGeometry, new T.MeshLambertMaterial({ color: linear(mix(mix(sea, stone, .3), ink, .45)) })).position.y = -9;
+    const bed = new T.MeshLambertMaterial({ color: linear(mix(stone, deep, .5)) });
+    harbourShader(bed, 'bed', submerged + `
+      vec2 silt = texture2D(uNoise, vPort.xz * .037).rg;
+      float shade = 1. - smoothstep(2., 7., length(vec2(max(abs(vPort.x - 6.) - 25., 0.), vPort.z - 4.)));
+      outgoingLight *= (.49 + .23 * silt.x + .24 * silt.y) * (1. - .68 * shade);
+      outgoingLight += uSea * .28 * smoothstep(5., 36., distance(vPort, cameraPosition));`);
+    mesh(scene, bedGeometry, bed).position.y = bedY;
 
     const land = new T.Group(), buildings = new T.Group();
     scene.add(land, buildings);
@@ -120,8 +205,25 @@
       return mesh(land, g, mat);
     }
     const quayMaterial = new T.MeshLambertMaterial({ color: linear(stone), side: T.DoubleSide });
+    harbourShader(quayMaterial, 'quay', submerged + `
+      if (vPort.y < .3) {
+        outgoingLight = mix(uDeep, outgoingLight, .1 + .27 * smoothstep(-6., .3, vPort.y));
+        outgoingLight += uSea * (.12 + .6 * smoothstep(-8., 0., vPort.y));
+      } else if (uPassage.w > 0.) {
+        vec2 p = vPort.xz;
+        float cover = smoothstep(uPassage.z - 1., uPassage.z + 1., p.y)
+          * (1. - smoothstep(uPassage.w - .8, uPassage.w + 1., p.y));
+        float approach = smoothstep(uPassage.x - 1., uPassage.x, p.x)
+          * (1. - smoothstep(uPassage.y, uPassage.y + 1., p.x));
+        float paving = texture2D(uNoise, p * .009).r;
+        float street = smoothstep(uPassage.w, uPassage.w + 1., p.y) * (1. - smoothstep(55., 56., p.y))
+          * smoothstep(-82., -80., p.x) * (1. - smoothstep(78., 80., p.x));
+        float arcade = smoothstep(12., 16., p.y) * (1. - smoothstep(17., 18., p.y))
+          * smoothstep(uPassage.y, uPassage.y + 1., p.x) * (1. - smoothstep(81., 83., p.x));
+        outgoingLight *= (.94 + .11 * paving) * (1. - .64 * cover * approach) * (1. - .49 * street - .38 * arcade);
+      }`);
     const nearLand = city ? city.land : [[[-400, FACE, 400, FACE, 400, 300, -400, 300]]];
-    plate(nearLand, 8, quayMaterial);
+    plate(nearLand, QUAY - bedY + .5, quayMaterial);
 
     // Walkable outline and ground height for the walker.
     const walk = city ? {
@@ -187,7 +289,7 @@
       const [x0, x1, z0, z1, top] = landing;
       block(wood, x1 - x0, .28, z1 - z0, (x0 + x1) / 2, top - .14, (z0 + z1) / 2);
       for (let x = x0 + .4; x <= x1; x += 2.2) {
-        for (const z of [z0 + .3, (z0 + z1) / 2, z1 - .2]) block(mix(wood, ink, .4), .3, top + 2.5, .3, x, top / 2 - 1.25, z);
+        for (const z of [z0 + .3, (z0 + z1) / 2, z1 - .2]) block(mix(wood, ink, .4), .3, top - bedY, .3, x, (top + bedY) / 2, z);
       }
       for (let x = x0 + .3; x < x1; x += .36) block(mix(wood, ink, .18), .05, .02, z1 - z0, x, top + .01, (z0 + z1) / 2);
       block(stone, x1 - x0, QUAY - top, .4, (x0 + x1) / 2, (QUAY + top) / 2, z1 + .2);
@@ -201,13 +303,6 @@
       railing(-70, FACE + .12, 80, FACE + .12, QUAY, 1.05, gangGaps);
     }
 
-    // Ripples on the open water.
-    for (let i = 0; i < 2600; i++) {
-      const x = random() * 300 - 150, z = random() * 300 - 280;
-      if (ground(x, z) > .6 || (Math.abs(x) < 34 && Math.abs(z) < 5)) continue;
-      block(mix(sea, paper, random() ** 4 * .65), .4 + random() * 3, .016, .09 + random() * .24, x, .01, z, .15, ripples);
-    }
-
     // The yellow oil boom, about 3.5 m off the port side and round both ends to the quay.
     const offset = 3.5, boom = [];
     boom.push(V(HEAD + .4, 0, Math.min(FACE - 1, 3)), V(Math.max(HEAD + .9, F.stern - 1), 0, -(S.radius(F.stern + 2) + offset)));
@@ -218,6 +313,7 @@
     const floatGeometry = new T.CylinderGeometry(.2, .2, .52, 10);
     floatGeometry.rotateZ(Math.PI / 2);
     const boomMesh = new T.InstancedMesh(floatGeometry, material(gold), floats);
+    harbourShader(boomMesh.material, 'boom', 'outgoingLight = mix(outgoingLight, uSea, uDive * .82);');
     for (let i = 0; i < floats; i++) {
       const t = (i + .5) / floats, p = boomCurve.getPointAt(t), d = boomCurve.getTangentAt(t);
       transform.position.set(p.x, .06, p.z);
@@ -228,48 +324,56 @@
     }
     scene.add(boomMesh);
     const boomLine = new T.TubeGeometry(boomCurve, 220, .04, 5, false);
-    mesh(scene, boomLine, mix(gold, ink, .35), 0, .02, 0);
+    const rope = mesh(scene, boomLine, mix(gold, ink, .35), 0, .02, 0);
+    harbourShader(rope.material, 'rope', 'outgoingLight = mix(outgoingLight, uSea, uDive * .82);');
 
     const pins = {};
     let residenceMesh = null;
     if (city) genoa();
     else schematic();
 
-    const town = new T.InstancedMesh(cube, new T.MeshLambertMaterial(), blocks.length);
-    blocks.forEach(({ tint, w, h, d, x, y, z, yaw }, i) => {
-      transform.position.set(x, y, z);
-      transform.scale.set(w, h, d);
-      transform.rotation.set(0, yaw, 0);
-      transform.updateMatrix();
-      town.setMatrixAt(i, transform.matrix);
-      town.setColorAt(i, linear(tint));
-    });
-    scene.add(town);
-    const waves = new T.InstancedMesh(cube, new T.MeshLambertMaterial(), ripples.length);
-    ripples.forEach(({ tint, w, h, d, x, y, z, yaw }, i) => {
-      transform.position.set(x, y, z);
-      transform.scale.set(w, h, d);
-      transform.rotation.set(0, yaw, 0);
-      transform.updateMatrix();
-      waves.setMatrixAt(i, transform.matrix);
-      waves.setColorAt(i, linear(tint));
-    });
-    scene.add(waves);
+    function batch(geometry, instances) {
+      const group = new T.InstancedMesh(geometry, new T.MeshLambertMaterial(), instances.length);
+      if (instances === blocks) harbourShader(group.material, 'quay-fittings', submerged);
+      instances.forEach(({ tint, w, h, d, x, y, z, yaw }, i) => {
+        transform.position.set(x, y, z);
+        transform.scale.set(w, h, d);
+        transform.rotation.set(0, yaw, 0);
+        transform.updateMatrix();
+        group.setMatrixAt(i, transform.matrix);
+        group.setColorAt(i, linear(tint));
+      });
+      scene.add(group);
+    }
+    batch(cube, blocks);
+    if (cabins.length) {
+      const cabin = cube.clone(), pos = cabin.attributes.position;
+      for (let i = 0; i < pos.count; i++) {
+        if (pos.getY(i) > 0) pos.setXYZ(i, pos.getX(i) * .67, .5, pos.getZ(i) * .83);
+      }
+      cabin.computeVertexNormals();
+      batch(cabin, cabins);
+      batch(new T.CylinderGeometry(.5, .5, 1, 12).rotateX(Math.PI / 2), wheels);
+    }
 
     const [sx, sz] = walk.start, [gx, gz] = walk.gangways.aft;
     pins.start = V(sx, ground(sx, sz) + 1.7, sz);
     pins.gangway = V(gx, ground(gx, gz) + 1.4, gz);
 
-    function setWater(mode) {
-      const clear = mode === 'clear';
-      waterMaterial.opacity = clear ? .18 : 1;
+    const air = scene.fog, waterFog = new T.FogExp2(linear(deep));
+    function setWater(height, clear, time) {
+      const dive = clear ? smooth(0, 1.35, -height) : 0;
+      waterUniforms.uTime.value = time;
+      waterUniforms.uDive.value = dive;
+      waterMaterial.opacity = clear ? .16 : 1;
       waterMaterial.depthWrite = !clear;
-      waves.visible = !clear;
-      waterMaterial.needsUpdate = true;
+      waterFog.density = air.density + dive * .021;
+      waterFog.color.copy(air.color).lerp(deep, dive);
+      scene.fog = dive ? waterFog : air;
     }
 
     return {
-      V, mesh, box, rod, material, water, setWater, land, buildings, walk, pins, ground,
+      V, mesh, box, rod, material, water, setWater, lightHull, land, buildings, walk, pins, ground,
       residence: residenceMesh,
     };
 
@@ -330,13 +434,14 @@
       // Facades. Ordinary buildings get the Bigo story's window grid with green Genoese shutters.
       // Landmarks (kinds 6–9) are drawn in absolute heights: the Cembalo block with its arched
       // ground floor, window bays and cornice; its attic; Galata's arched stone; and glass.
-      const res = city.landmarks.residence || { gallery: { top: 7.6 }, top: 17.7 };
+      const res = city.landmarks.residence;
+      const [west, east] = res.passage;
       const roofTint = mix(slate, paper, .36);
       const uniforms = {
         uGlass: { value: linear(mix(ink, blue, .25)) },
         uShutter: { value: linear(mix(green, slate, .5)) },
         uRoof: { value: linear(roofTint) },
-        uDoor: { value: linear(mix(blue, paper, .12)) },
+        uDoor: { value: linear(mix(blue, slate, .35)) },
         uBlind: { value: linear(mix(paper, ink, .34)) },
         uRail: { value: linear(mix(slate, paper, .25)) },
         uSteel: { value: linear(mix(steel, slate, .3)) },
@@ -348,19 +453,26 @@
         vec3 c = diffuseColor.rgb;
         float g = y - uQuay;
         float blur = clamp(fwidth(u) * .8 - .15, 0., 1.);
-        if (kind < 6.5) {
+        if (kind < 6.5 || kind > 9.5) {
           float bay = 7.1, fx = (fract(u / bay) - .5) * bay, id = floor(u / bay);
           float pier = step(2.9, abs(fx));
           vec3 far = c;
           c *= 1. + .05 * pier - .14 * step(abs(abs(fx) - 2.9), .07) * step(uGallery, y);
           if (y < uGallery) {
-            float w = 1.05, spring = 2.9;
-            float arch = step(abs(fx), w) * step(g, spring + sqrt(max(0., w * w - fx * fx))) * step(0., g);
-            float surround = step(abs(fx), w + .22) * step(g, spring + sqrt(max(0., (w + .22) * (w + .22) - fx * fx)));
-            c *= 1. - .1 * surround;
-            vec3 door = hh(id) < .64 ? uDoor : mix(uGlass, uBlind, .25);
-            c = mix(c, door, arch);
-            c *= 1. - .14 * step(g, .45);
+            // A shallow segmental arch, stone surround and paired, glazed door leaves.
+            float w = 1.04, crown = 3.88 - .23 * fx * fx;
+            float arch = step(abs(fx), w) * step(g, crown) * step(0., g);
+            float surround = step(abs(fx), w + .19) * step(g, crown + .19);
+            c = mix(c, uBlind, .55 * surround);
+            c = mix(c, uBlind, .32 * step(g, 1.08));
+            vec3 door = mix(uDoor, uBlind, .45 * hh(id));
+            float pane = step(abs(abs(fx) - .5), .2) * step(abs(g - 2.72), .23);
+            door = mix(door, uGlass, max(pane, step(3.4, g)));
+            door *= .75 + .25 * smoothstep(0., .16, min(w - abs(fx), crown - g));
+            door *= 1. - .38 * step(abs(fx), .023) - .1 * step(fract(g * 5.), .09);
+            if (kind < 6.5) c = mix(c, door, arch);
+            else c = diffuseColor.rgb;
+            c *= 1. - .14 * step(g, .45) - .29 * smoothstep(3.5, 5., g);
             far = mix(far, uDoor, .08);
           } else if (y < top - 1.1) {
             float storey = (top - 1.1 - uGallery) / 3.;
@@ -414,7 +526,13 @@
               uniform float uQuay, uGallery;
               float hh(float n) { return fract(sin(n * 12.9898 + 78.233) * 43758.5453); }`)
             .replace('#include <color_fragment>', `#include <color_fragment>
-              if (vFacade.z < -1.5) diffuseColor.rgb = mix(diffuseColor.rgb, uRoof, .75);
+              if (vFacade.z < -2.5) {
+                float x = abs(vFacade.x);
+                float edge = step(abs(x - .84), .021);
+                float dash = step(x, .023) * step(fract(vFacade.y / 7.), .43);
+                diffuseColor.rgb = mix(diffuseColor.rgb, uBlind, max(dash, edge));
+              }
+              else if (vFacade.z < -1.5) diffuseColor.rgb = mix(diffuseColor.rgb, uRoof, .75);
               else if (vFacade.z > 0. && vFacade.w > 5.5) { ${landmarkGLSL} }
               else if (vFacade.z > 0.) {
                 float v = vFacade.y, top = vFacade.z, kind = vFacade.w;
@@ -530,11 +648,19 @@
         const r = hash(b + 1);
         const wall = landmark ? (landmarkWall[site] || (kind === 9 ? linear(paper) : landmarkWall.residence))
           : kind === 4 ? harbour[Math.floor(r * harbour.length)] : special[kind] || walls[Math.floor(r * walls.length)];
-        const roof = landmark ? (landmarkRoof[site] || landmarkRoof.residence)
+        const roof = site === 'depuratore' ? linear(mix(stone, slate, .49))
+          : landmark ? (landmarkRoof[site] || landmarkRoof.residence)
           : kind === 5 ? linear(mix(stone, clay, .36)) : kind === 4 ? linear(mix(stone, ink, .22))
             : kind ? special[kind] : roofs[Math.floor(hash(b + 7) * roofs.length)];
         const low = kind === 1 ? top - .5 : bottom, height = top - low;
         const mark = kind === 1 || kind === 5 ? -1 : landmark ? top : height;
+        const arcade = kind === 6;
+        const passage = arcade && low > QUAY;
+        if (passage) {
+          const xs = pts.map(p => p[0]), zs = pts.map(p => p[1]);
+          passageBounds.set(Math.min(...xs), Math.max(...xs), Math.min(...zs), Math.max(...zs));
+        }
+        if (site === 'depuratore') plantRoof(pts, top);
         let u = 0;
         // Inner rings run the opposite way, so the same normals face into the courtyard.
         for (const ring of [pts, ...holes]) {
@@ -543,10 +669,21 @@
             const len = Math.hypot(bx - ax, bz - az);
             if (len < .01) continue;
             const nx = out * (bz - az) / len, nz = -out * (bx - ax) / len;
-            const v0 = s.vert(ax, low, az, nx, 0, nz, wall, u, landmark ? low : 0, mark, kind);
-            const v1 = s.vert(bx, low, bz, nx, 0, nz, wall, u + len, landmark ? low : 0, mark, kind);
-            const v2 = s.vert(bx, top, bz, nx, 0, nz, wall, u + len, landmark ? top : height, mark, kind);
-            const v3 = s.vert(ax, top, az, nx, 0, nz, wall, u, landmark ? top : height, mark, kind);
+            // Each return starts a whole bay. No door above the opening or on its reveals.
+            const reveal = arcade && Math.abs(ax - bx) < .3 && (Math.abs(ax - west) < .2 || Math.abs(ax - east) < .2);
+            const blank = arcade && (reveal || len < 4);
+            const start = arcade ? 0 : u, end = arcade ? Math.max(1, Math.round(len / 7.1)) * 7.1 : u + len;
+            // Right-hand window in the second bay from the east, above the gallery.
+            if (arcade && ax >= res.gallery.to && bx <= res.gallery.from && nz < 0) {
+              const t = (1.5 * 7.1 + 1.7) / end, storey = (top - 1.1 - res.gallery.top) / 3;
+              windowBanner(ax + t * (bx - ax), res.gallery.top + 1.14 * storey, az + t * (bz - az), nx, nz);
+            }
+            const tint = reveal ? mix(wall, linear(ink), .58) : wall;
+            // Shader kind 10 keeps the upper storeys but leaves the lintel solid.
+            const corner = (x, y, z, t) => s.vert(x, y, z, nx, 0, nz, tint, t, landmark ? y : y - low,
+              blank ? -1 : mark, passage ? 10 : kind);
+            const v0 = corner(ax, low, az, start), v1 = corner(bx, low, bz, end);
+            const v2 = corner(bx, top, bz, end), v3 = corner(ax, top, az, start);
             s.tri(v0, v1, v2, nx, 0, nz);
             s.tri(v0, v2, v3, nx, 0, nz);
             u += len;
@@ -577,16 +714,18 @@
           const under = kind === 1 || (landmark && low > QUAY + .5);
           for (const [y, sign] of under ? [[top, 1], [low, -1]] : [[top, 1]]) {
             const base = s.P.length / 3;
-            for (const [x, z] of vertices) s.vert(x, y, z, 0, sign, 0, sign < 0 ? wall : roof, 0, -1, -1, kind);
+            const shade = sign > 0 ? roof : passage ? mix(wall, linear(ink), .7) : wall;
+            for (const [x, z] of vertices) s.vert(x, y, z, 0, sign, 0, shade, 0, -1, -1, kind);
             for (const [a, b2, c] of faces) s.tri(base + a, base + b2, base + c, 0, sign, 0);
           }
         }
       }
+      for (const road of city.bridges) viaduct(road);
       residenceMesh = mesh(buildings, solid.geometry(), facade(false));
       const glassMesh = mesh(buildings, glazed.geometry(), glassMaterial);
       glassMesh.renderOrder = 3;
 
-      residenceDetails(city.landmarks.residence);
+      residenceDetails(res);
 
       // Beyond the mapped centre, generic blocks follow the contours of the inhabited hillsides.
       // They suggest the density of the city; they are not individual buildings.
@@ -623,22 +762,62 @@
       });
       buildings.add(fill);
 
-      // Elevated roads, chiefly the Sopraelevata Aldo Moro along the Darsena.
-      const deck = mix(stone, ink, .3), pier = mix(stone, ink, .18);
-      for (const [width, ...p] of city.bridges) {
-        let travelled = 0;
-        for (let i = 3; i < p.length; i += 3) {
-          const [x0, y0, z0, x1, y1, z1] = p.slice(i - 3, i + 3);
-          const len = Math.hypot(x1 - x0, z1 - z0);
-          if (len < .05) continue;
-          const yaw = Math.atan2(x1 - x0, z1 - z0);
-          block(deck, width, .9, len + .3, (x0 + x1) / 2, (y0 + y1) / 2 - .45, (z0 + z1) / 2, yaw);
-          block(paper, .3, .9, len + .3, (x0 + x1) / 2 + Math.cos(yaw) * width / 2, (y0 + y1) / 2 + .3, (z0 + z1) / 2 - Math.sin(yaw) * width / 2, yaw);
-          for (travelled += len; travelled > 27; travelled -= 27) {
-            const t = 1 - (travelled - 27) / len;
-            const y = y0 + (y1 - y0) * t;
-            block(pier, Math.min(width * .55, 6), 14, 1.6, x0 + (x1 - x0) * t, y - 7.9, z0 + (z1 - z0) * t, yaw);
+      // Sweep a single deck and parapet profile through shared stations, including the grades.
+      function viaduct([width, ...p]) {
+        const asphalt = linear(mix(slate, stone, .28)), concrete = linear(mix(stone, slate, .38));
+        const rim = linear(mix(steel, slate, .3)), pier = mix(stone, slate, .32);
+        const half = width / 2, stations = [];
+        let distance = 0, support = 27;
+        for (let i = 0; i < p.length; i += 3) {
+          const pos = V(p[i], p[i + 1], p[i + 2]), prev = stations[stations.length - 1];
+          if (prev) {
+            const d = pos.clone().sub(prev.pos);
+            const len = Math.hypot(d.x, d.z);
+            if (len < .05) continue;
+            const side = V(-d.z / len, 0, d.x / len);
+            prev.side = prev.side ? prev.side.add(side).normalize() : side.clone();
+            for (; support <= distance + len; support += 27) {
+              const { x, y, z } = prev.pos.clone().lerp(pos, (support - distance) / len);
+              const yaw = Math.atan2(d.x, d.z);
+              block(pier, Math.min(width * .35, 3), y + 1, 1.55, x, (y - 1) / 2 - 1.4, z, yaw);
+              block(pier, width * .78, .56, 1.8, x, y - 1.16, z, yaw);
+            }
+            distance += len;
+            stations.push({ pos, side, distance });
+          } else stations.push({ pos, distance });
+        }
+        // Cross-section runs from the inner barrier over the roadway to the outside rail.
+        const profile = [[-half, -.9, concrete], [-half, .68, rim], [.24 - half, .68, rim],
+          [.24 - half, 0, asphalt], [half - .24, 0, rim], [half - .24, .78, rim],
+          [half, .78, concrete], [half, -.9, concrete]];
+        if (stations.length < 2) return;
+        for (let j = 0; j < profile.length; j++) {
+          const [a, h, tint] = profile[j], [b, k] = profile[(j + 1) % profile.length];
+          const road = tint === asphalt;
+          let last;
+          for (const { pos, side, distance } of stations) {
+            const n = side.clone().multiplyScalar(h - k);
+            n.y = b - a;
+            n.normalize();
+            const point = (u, v) => solid.vert(pos.x + side.x * u, pos.y + v, pos.z + side.z * u,
+              n.x, n.y, n.z, tint, u / half, distance, road && width >= 7 ? -3 : -1, 0);
+            const l = point(a, h), r = point(b, k);
+            if (last !== undefined) {
+              solid.tri(last, last + 1, l, n.x, n.y, n.z);
+              solid.tri(l, last + 1, r, n.x, n.y, n.z);
+            }
+            last = l;
           }
+        }
+        const cap = T.ShapeUtils.triangulateShape(profile.map(([x, y]) => V2(x, y)), []);
+        for (const sign of [-1, 1]) {
+          const { pos, side } = stations[sign < 0 ? 0 : stations.length - 1];
+          const nx = sign * side.z, nz = -sign * side.x;
+          const base = solid.P.length / 3;
+          for (const [x, y] of profile) {
+            solid.vert(pos.x + side.x * x, pos.y + y, pos.z + side.z * x, nx, 0, nz, concrete, 0, 0, -1, 0);
+          }
+          for (const [a, b, c] of cap) solid.tri(base + a, base + b, base + c, nx, 0, nz);
         }
       }
 
@@ -685,6 +864,70 @@
       }
     }
 
+    // Parked cars give scale to the two parking areas visible in the 2021 orthophoto.
+    function parked(x, z, y, yaw, i) {
+      const paint = [steel, slate, ink, mix(signal, ink, .42), paper, rail][Math.floor(hash(i + 31) * 6)];
+      const glass = mix(slate, ink, .45);
+      const length = 3.6 + hash(i) * .85;
+      block(ink, length - .2, .025, 1.68, x, y + .013, z, yaw);
+      block(paint, length, .66, 1.72, x, y + .61, z, yaw);
+      block(glass, length - .94, .52, 1.67, x, y + 1.2, z, yaw, cabins);
+      block(paint, (length - .94) * .67, .065, 1.39, x, y + 1.48, z, yaw);
+      block(paint, .09, .54, 1.6, x, y + 1.19, z, yaw);
+      for (const side of [-1, 1]) {
+        const dx = Math.cos(yaw) * side, dz = -Math.sin(yaw) * side;
+        block(ink, .64, .64, 1.78, x + dx * length * .31, y + .32, z + dz * length * .31, yaw, wheels);
+        for (const offset of [-.61, .61]) {
+          block(side < 0 ? signal : steel, .05, .16, .34, x + dx * length / 2 - dz * offset, y + .75,
+            z + dz * length / 2 + dx * offset, yaw);
+        }
+      }
+    }
+    function plantRoof(pts, top) {
+      for (let j = 0; j < pts.length; j++) {
+        const [x, z] = pts[j], [u, v] = pts[(j + 1) % pts.length];
+        beam(rail, x, z, u, v, .72, .2, top + .36);
+      }
+      for (let row = 0; row < 7; row++) {
+        const x = -72 - 13.4 * row, edge = -80.2 - (x + 72) * .033;
+        for (let i = 0; i < 5; i++) {
+          const z = edge - i * 2.53;
+          block(steel, 10, .02, .085, x, top + .012, z);
+          if (!i) continue;
+          for (const side of [-1, 1]) {
+            const id = 10 * row + 2 * i + (side > 0 ? 1 : 0);
+            if (hash(id) > .27) parked(x + 2.5 * side, z + 1.2, top, 0, id);
+          }
+        }
+      }
+    }
+
+    // The same draped striscione seen from Palazzo Rosso's Loggia delle Rovine.
+    function windowBanner(x, y, z, nx, nz) {
+      const canvas = document.createElement('canvas');
+      canvas.width = 768;
+      canvas.height = 512;
+      paintGenoaFlag(canvas.getContext('2d'), canvas.width, canvas.height);
+      const map = new T.CanvasTexture(canvas);
+      map.encoding = T.sRGBEncoding;
+      map.anisotropy = 4;
+      const cloth = new T.PlaneGeometry(1.44, .96, 36, 24);
+      const pos = cloth.attributes.position;
+      for (let i = 0; i < pos.count; i++) {
+        // The top hem runs out over the sill before the fabric falls between the windows.
+        const u = pos.getX(i), length = .48 - pos.getY(i);
+        const lip = Math.min(1, length / .12), drop = Math.max(0, length - .12);
+        const fold = .11 + .045 * Math.sin(13 * u + drop);
+        pos.setXYZ(i, u, .025 - .03 * lip ** 3 - drop, .24 * lip + drop * fold);
+      }
+      cloth.computeVertexNormals();
+      const yaw = Math.atan2(nx, nz);
+      block(stone, 1.66, .09, .2, x + nx * .1, y - .045, z + nz * .1, yaw);
+      const banner = mesh(buildings, cloth, new T.MeshLambertMaterial({ map, side: T.DoubleSide }), x, y, z);
+      banner.name = 'striscione';
+      banner.rotation.y = yaw;
+    }
+
     // Quartiere Cembalo: the railed first-floor gallery over the arcade, rooftop rails, chimneys and panels.
     function residenceDetails(r) {
       if (!r) return;
@@ -695,6 +938,25 @@
       const { from, to, depth, top } = r.gallery;
       const edge = (x, t) => [x + nx * t, frontAt(x) + nz * t];
       const slab = mix(paper, stone, .18);
+      const { x: west, y: east, z: entry, w: exit } = passageBounds;
+      const soffit = r.passage[2], mid = (west + east) / 2, run = exit - entry;
+      const base = mix(stone, slate, .46);
+      for (const side of [-1, 1]) {
+        const wall = side < 0 ? west : east;
+        block(base, .14, .65, run, wall, QUAY + .325, entry + run / 2);
+        block(rail, .29, .12, run, wall, QUAY + .06, entry + run / 2);
+        block(base, .25, soffit - QUAY, .28, wall, (QUAY + soffit) / 2, entry);
+        block(base, .08, .16, run, mid + side * 1.9, soffit - .08, entry + run / 2);
+      }
+      block(slab, east - west + .6, .38, .68, mid, soffit + .18, entry);
+      for (let z = entry + 2; z < exit; z += 4.3) {
+        block(base, 1.26, .11, .34, mid, soffit - .06, z);
+        block(steel, 1.11, .04, .25, mid, soffit - .13, z);
+      }
+      for (let i = 0; i < 5; i++) parked(-53 + 2.85 * i, 45.3, QUAY, -.96, i + 2);
+      for (let i = 0; i < 5; i++) parked(-57 + 3.6 * i, 59, QUAY, 1.45, i + 6);
+      beam(base, -71, 56, -34, 55, .64, .35, QUAY + .32);
+      railing(-71, 56, -34, 55, QUAY + .64, .9);
       const [ax, az] = edge(from, depth / 2), [bx, bz] = edge(to, depth / 2);
       beam(slab, ax, az, bx, bz, .32, depth, top - .16);
       beam(mix(slab, ink, .1), ax, az, bx, bz, .22, .1, top - .2);

@@ -14,7 +14,7 @@
   const narrow = matchMedia('(max-width: 860px)');
   const s = {
     lang: new URLSearchParams(location.search).get('lang') === 'it' ? 'it' : 'en',
-    stop: 0, phase: 0, arrived: false, paused: reduced.matches, red: false,
+    stop: 0, phase: 0, arrived: false, paused: reduced.matches, red: false, waterTime: 0,
     labels: true, clean: false, yaw: 0, pitch: 0, zoom: 1, reduced: reduced.matches, ui: null
   };
   const last = 7;
@@ -26,6 +26,7 @@
   const clamp = (v, low, high) => Math.max(low, Math.min(high, v));
   const act = stop => stop < 2 ? 0 : stop < 7 ? 1 : 2;
   const walking = () => s.stop === 0 && !s.arrived;
+  const diving = () => s.stop === 1 && s.phase === 1;
   const aboard = () => s.stop >= 2 && s.stop <= 6;
   const scoping = () => s.stop === 4 && s.phase === 1;
   const walker = () => model && model.walk;
@@ -133,7 +134,7 @@
     for (const btn of document.querySelectorAll('[data-lang]')) btn.setAttribute('aria-pressed', String(btn.dataset.lang === s.lang));
     $('#callouts').textContent = ui.labels;
     $('#callouts').setAttribute('aria-pressed', String(s.labels));
-    pause.hidden = !(model && walking());
+    pause.hidden = !(model && (walking() || diving()));
     pause.textContent = s.paused ? ui.resume : ui.pause;
     pause.setAttribute('aria-pressed', String(s.paused));
     const forced = s.stop === 4 && s.phase === 2;
@@ -392,6 +393,8 @@
   function tick(now) {
     frame = null;
     const dt = then === null ? 0 : Math.min((now - then) / 1000, .1);
+    const animateSea = model && diving() && !s.paused;
+    if (animateSea && then !== null && !model.busy() && dt < 1 / 24) { animate(); return; }
     then = now;
     let more = false;
     const w = walker();
@@ -400,6 +403,10 @@
       more = w.step(dt, s.paused) || w.keysDown || w.routing;
       if (w.inside) { arrived(); return; }
       if (routing !== w.routing || w.entering) pager();
+    }
+    if (animateSea) {
+      s.waterTime += dt;
+      more = true;
     }
     draw();
     if (more || (model && model.busy())) animate();

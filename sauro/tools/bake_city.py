@@ -367,6 +367,10 @@ LEVEL = 3.3
 CIVIC = {'public', 'civic', 'commercial', 'retail', 'office', 'museum', 'train_station', 'transportation',
          'government', 'hospital', 'university', 'school', 'college', 'stadium', 'sports_hall', 'hotel'}
 RESIDENCE, GALATA, SCIO = 207915750, 207920143, 207920142
+DEPURATORE = 208418557
+SOPRAELEVATA = {8162520, 524583074}  # OSM eastbound and westbound carriageways
+road_shadow = unary_union([LineString([scene(**n) for n in e['geometry']]).buffer(5)
+                           for e in shore if e['id'] in SOPRAELEVATA])
 skip_ids = {41677804}   # the Nazario Sauro itself, built by hull.js
 TERRACED = {GALATA: 8, SCIO: 4}
 pins = {}
@@ -498,6 +502,11 @@ for e in ways + relations:
         if e['id'] == RESIDENCE:
             residence(poly)
             continue
+        if e['id'] == DEPURATORE:
+            # Most of the DSM over the plant is the viaduct, not the roof beneath it.
+            roof = median_in(dsm, poly.buffer(-1).difference(road_shadow)) - SEA_ABS
+            emit(poly, 3, LIFT, round(roof, 1), 'depuratore')
+            continue
         if e['id'] in TERRACED:
             name = tags.get('name', '')
             print(name, 'roof levels:')
@@ -587,9 +596,21 @@ for e in shore:
     layer = number(tags.get('layer')) or 1
     hs = sample_ground([p[0] for p in pts], [p[1] for p in pts])
     rise = 9 if 'Aldo Moro' in tags.get('name', '') else 5.5 * layer
+    deck = np.maximum(hs, QUAY) + rise
+    if e['id'] in SOPRAELEVATA:
+        # Both carriageways cross the plant. Sample pavement, not the ground below.
+        # Fade back to the terrain estimate before the edge of the LiDAR sheets.
+        x, z = np.array(pts).T
+        weight = np.clip((650 - np.hypot(x, z)) / 150, 0, 1)
+        local = weight > 0
+        dx, dz = np.mgrid[-1:2, -1:2]
+        samples = rel(dsm, x[local, None] + dx.ravel(), z[local, None] + dz.ravel())
+        deck[local] += weight[local] * (np.median(samples, axis=1) - deck[local])
+        if not np.isfinite(deck).all():
+            raise ValueError('Missing Sopraelevata deck elevations')
     line = [round(lanes * 3.4 + 1.2, 1)]
-    for (x, z), h in zip(pts, hs):
-        line += [round(x, 1), round(float(max(h, QUAY)) + rise, 1), round(z, 1)]
+    for (x, z), y in zip(pts, deck):
+        line += [round(x, 1), round(float(y), 1), round(z, 1)]
     bridges.append(line)
 
 for key, lat, lon, height in [('lanterna', 44.4045519, 8.9046428, 0), ('bigo', 44.4085872, 8.9270854, 0),

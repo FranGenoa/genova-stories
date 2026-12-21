@@ -48,7 +48,7 @@ A walk along the quay, a look at the whole hull, five rooms aboard from stern to
 | Navigate the tour | `1`–`8` or `←` / `→` outside the walk | Use the arrows or select a numbered stop |
 | Inspect a stop | Tab to a phase and press `Enter` | Select a phase · Drag to orbit outside or look around aboard · Scroll or pinch to zoom |
 | Red light in the control room | `N` | Select **Red light** / **White light** |
-| Pause / resume animation | `Space` outside controls | Select **Pause** / **Play** |
+| Pause / resume the walk or the water in **Below the waterline** | `Space` outside controls | Select **Pause** / **Play** |
 | Reset view · Switch English / Italiano | `R` · `L` | Select **Reset view** · **EN / IT** |
 | Show / hide labels | `A` outside the walk | Select **Labels** |
 | Hide / restore the guide | `F` / `Esc` | Select the corner expand / collapse icon |
@@ -104,9 +104,13 @@ The guide reads `data/city.js` locally. Its origin is the middle of the hull and
 
 Levels come from the Comune’s 1 m LiDAR terrain and surface models, sheets 3830 and 3840. The open water beside the boat is the model’s zero; the quay stands 2.56 m above it. The **Galata** is split into the roof levels its LiDAR surface shows, with the glazed Darsena front and the glass belvedere picked out. The **Quartiere Cembalo** is split into its west end, the passage, the main body and the attic, with its arcade along the quay; the passage soffit comes from volume 7744 of the [2018 survey](https://smart.comune.genova.it/notizie/i-volumi-attraverso-la-carta-tecnica-comunale).
 
+At the **Depuratore Darsena**, the Sopraelevata passes over the roof. The bake samples the two carriageways separately and excludes them when measuring the exposed roof, which sits 7 m above the model’s waterline. The road follows the LiDAR profile near the basin and blends into estimated elevations farther away. The parking areas follow the orthophoto; individual cars, piers and passage fittings are illustrative.
+
 For other buildings the bake uses OSM heights first, then a matching survey volume, then the LiDAR surface minus terrain, rejecting implausible heights per storey. The included 8,102 footprints have 379 courtyards; 73 elevated road segments include the Sopraelevata. [Terrain Tiles](https://registry.opendata.aws/terrain-tiles/) supply the hills.
 
-This is not a present-day survey. Façades, windows, paving and fittings are interpretations, and the boats in the marina are generic. The Lanterna, the Bigo and the old city are pinned at their mapped positions for orientation.
+**Below the waterline** uses moving ripples, filtered light and underwater haze. The flat basin floor at −9 m and the water clarity are illustrative, not a depth or visibility survey. The surface stays partly transparent near the hull so the labelled fittings remain visible. Turning towards the land lifts the camera over the quay.
+
+This is not a present-day survey. Façades, windows, paving and fittings are interpretations, and the boats in the marina are generic. The rossoblù banner hanging from a Cembalo window is a nod to Palazzo Rosso’s Loggia delle Rovine, not a surveyed detail. The Lanterna, the Bigo and the old city are pinned at their mapped positions for orientation.
 
 ### Rebuilding the data (optional)
 
