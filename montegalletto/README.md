@@ -55,6 +55,8 @@ The guide unfolds in two acts—**How It Works** (mechanics) and **History** (18
 
 The cutaways compress distances and travel times to show the full journey. The meters describe the real system, not the playback speed. At the tyre handoff, the automatic cycle follows both cabins on the return trip; select a numbered phase to replay just that part.
 
+In **Overview** and **The ballet**, look for the Genoa CFC banner hanging from the upper-right window of the peach-coloured building halfway up the hill. It’s a nod to [Il Sauro](../sauro/), not a historical detail.
+
 ## How it’s built
 
 - **Zero build step & no API tokens:** Pure static HTML and modular vanilla JavaScript, ready for both **GitHub Pages** and **Microsoft Fabric Apps**.

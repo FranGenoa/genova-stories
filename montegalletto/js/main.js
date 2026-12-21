@@ -428,6 +428,7 @@
 
   /* ---- 3D-pinned callouts ---- */
   const projV = new T.Vector3();
+  const bannerBox = new T.Box3(), viewProjection = new T.Matrix4();
   let measureLabels = true;
   function projectLabels(w, h) {
     const wide = w > 860;
@@ -455,6 +456,16 @@
       return inside;
     });
     const placed = [];
+    // Reserve the visible cloth before positioning the bilingual callouts.
+    if (activeScene.banner?.visible) {
+      viewProjection.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse);
+      bannerBox.setFromObject(activeScene.banner).applyMatrix4(viewProjection);
+      const { min, max } = bannerBox;
+      if (min.z > -1 && max.z < 1 && max.x > -1 && min.x < 1 && max.y > -1 && min.y < 1) {
+        placed.push({ left: (1 + min.x) * w / 2, right: (1 + max.x) * w / 2,
+          top: (1 - max.y) * h / 2, bottom: (1 - min.y) * h / 2 });
+      }
+    }
     for (const l of visible) {
       const { x, y, width, height } = l;
       const dx = l.dx * scale, dy = l.dy * scale;

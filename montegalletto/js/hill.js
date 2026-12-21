@@ -6,6 +6,23 @@
 (function () {
   const T = THREE, C = MG.COL;
 
+  function windowBanner() {
+    const map = MG.canvasTex(768, 512, paintGenoaFlag);
+    const cloth = new T.PlaneGeometry(1.56, 1.04, 36, 24);
+    const { position: pos, uv } = cloth.attributes;
+    for (let i = 0; i < pos.count; i++) {
+      // Fold the top hem over the sill and let the gathered cloth open below the shutters.
+      const u = pos.getX(i), length = 0.52 - pos.getY(i);
+      const lip = Math.min(1, length / 0.09), drop = Math.max(0, length - 0.09);
+      const spread = 0.56 + 0.44 * MG.smooth(0, 0.24, length);
+      const fold = 0.1 + 0.05 * Math.sin(13 * u + drop);
+      pos.setXYZ(i, u * spread, 0.09 - 0.02 * lip ** 3 - drop, 0.01 + 0.1 * lip + drop * fold);
+      uv.setY(i, 1 - drop / 0.95);
+    }
+    cloth.computeVertexNormals();
+    return MG.mesh(cloth, MG.mat(0xffffff, { map, side: T.DoubleSide, roughness: 1 }));
+  }
+
   MG.buildHill = function () {
     const scene = new T.Scene();
     scene.background = new T.Color(C.fog);
@@ -100,7 +117,8 @@
     // Retaining walls support the downhill corners of the two palazzi.
     MG.box(5.25, 2.2, 4.65, paveMat, staticG, -4.5, 8.1, -9.2, 3);
     MG.box(5.05, 1.8, 4.45, paveMat, staticG, 3.2, 12.1, -10.0, 3);
-    const p4 = MG.buildPalazzo(5.0, 7.6, 4.4, 0xd4966e, 45); p4.position.set(-4.5, 9.2, -9.2); staticG.add(p4);
+    const banner = windowBanner();
+    const p4 = MG.buildPalazzo(5.0, 7.6, 4.4, 0xd4966e, 45, banner); p4.position.set(-4.5, 9.2, -9.2); staticG.add(p4);
     const p5 = MG.buildPalazzo(4.8, 7.2, 4.2, 0xe0c896, 51); p5.position.set(3.2, 13.0, -10.0); staticG.add(p5);
 
     // Via Balbi entrance portal & 8% ramp
@@ -334,10 +352,11 @@
     }
 
     return {
-      key: 'hill', scene, sign: hillGalletto,
+      key: 'hill', scene, sign: hillGalletto, banner,
       update(dt, st) {
         const mode = st.hillMode || 'modern';
         modernG.visible = mode === 'modern';
+        banner.visible = mode === 'modern';
         hillGalletto.visible = mode === 'modern';
         era1929G.visible = mode === 'era1929' || mode === 'closed1995';
         closed1995G.visible = mode === 'closed1995';

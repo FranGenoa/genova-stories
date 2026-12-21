@@ -313,7 +313,7 @@
   };
 
   /* ---------- Genovese pastel palazzo façade ---------- */
-  MG.buildPalazzo = (w, h, d, hex, seed) => {
+  MG.buildPalazzo = (w, h, d, hex, seed, banner) => {
     const g = new T.Group();
     const r = MG.rng(seed || 7);
     const wall = MG.mat(hex, { roughness: 0.88 });
@@ -332,7 +332,12 @@
         const x = -w / 2 + (c + 0.5) * w / cols;
         MG.box(0.88, 1.55, 0.06, win, g, x, y, d / 2 + 0.02, 0);
         [-0.56, 0.56].forEach((sx) => MG.box(0.24, 1.58, 0.07, shutter, g, x + sx, y, d / 2 + 0.03, 1));
-        MG.box(1.12, 0.14, 0.12, trim, g, x, y - 0.84, d / 2 + 0.04, 0);
+        const sill = MG.box(1.12, 0.14, 0.12, trim, g, x, y - 0.84, d / 2 + 0.04, 0);
+        if (banner && fl === floors - 1 && c === cols - 1) {
+          banner.position.copy(sill.position);
+          banner.userData.keep = true; // Keep the banner separate for the historical views.
+          g.add(banner);
+        }
         if (r() < 0.35 && fl > 0) MG.box(1.05, 0.12, 0.1, trim, g, x, y + 0.84, d / 2 + 0.04, 0);
       }
     }
