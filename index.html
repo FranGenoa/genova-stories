@@ -133,6 +133,7 @@ footer {
 }
 footer a { color: var(--ink); text-decoration: underline; text-underline-offset: 2px; }
 </style>
+<link rel="stylesheet" href="map/style.css">
 </head>
 <body>
 <div class="wrap">
@@ -147,12 +148,19 @@ footer a { color: var(--ink); text-decoration: underline; text-underline-offset:
     </div>
   </header>
 
-  <p class="lead" data-i18n="lead">
-    Interactive 3D stories about Genoa’s engineering, history and everyday traditions.
-  </p>
+  <div class="view-bar">
+    <p class="lead" data-i18n="lead">
+      Interactive 3D stories about Genoa’s engineering, history and everyday traditions.
+    </p>
+    <div class="lang view-switch" role="group" aria-label="View" data-i18n-label="view_label">
+      <button type="button" data-view="tiles" aria-pressed="true"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M1.5 1.5h5v5h-5zM9.5 1.5h5v5h-5zM1.5 9.5h5v5h-5zM9.5 9.5h5v5h-5z"/></svg><span data-i18n="view_tiles">Tiles</span></button>
+      <button type="button" data-view="map" aria-pressed="false"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 14.8C4.8 11 3 8.5 3 6.1a5 5 0 0 1 10 0c0 2.4-1.8 4.9-5 8.7z"/><circle cx="8" cy="6.1" r="1.7"/></svg><span data-i18n="view_map">Map</span></button>
+    </div>
+  </div>
 
   <main class="grid">
-    <a class="card" href="./porta-soprana/" id="porta-soprana">
+    <a class="card" href="./porta-soprana/" id="porta-soprana"
+       data-lat="44.4055674" data-lon="8.9344700" data-short="Porta Soprana" data-place="Piazza Dante">
       <div class="thumb">
         <img src="porta-soprana/media/preview.png" alt="">
         <span class="badge" data-i18n="ps_badge">Interactive 3D · 8 stops</span>
@@ -165,7 +173,8 @@ footer a { color: var(--ink); text-decoration: underline; text-underline-offset:
       </div>
     </a>
 
-    <a class="card" href="./sauro/" id="sauro">
+    <a class="card" href="./sauro/" id="sauro"
+       data-lat="44.4135460" data-lon="8.9238483" data-short="Il Sauro" data-place="Darsena">
       <div class="thumb">
         <img src="sauro/media/preview.png" alt="The S 518 Nazario Sauro moored in the Darsena">
         <span class="badge" data-i18n="sr_badge">Interactive 3D · 8 stops</span>
@@ -178,7 +187,8 @@ footer a { color: var(--ink); text-decoration: underline; text-underline-offset:
       </div>
     </a>
 
-    <a class="card" href="./rolli/" id="rolli">
+    <a class="card" href="./rolli/" id="rolli"
+       data-lat="44.4111478" data-lon="8.9320763" data-short="Palazzo Rosso" data-place="Via Garibaldi">
       <div class="thumb">
         <img src="rolli/media/preview.png" alt="Via Garibaldi & Palazzo Rosso in 3D">
         <span class="badge" data-i18n="rl_badge">Interactive 3D · 7 stops</span>
@@ -191,7 +201,8 @@ footer a { color: var(--ink); text-decoration: underline; text-underline-offset:
       </div>
     </a>
 
-    <a class="card" href="./montegalletto/">
+    <a class="card" href="./montegalletto/" id="montegalletto"
+       data-lat="44.4164500" data-lon="8.9237300" data-short="Montegalletto" data-place="Via Balbi">
       <div class="thumb">
         <img src="montegalletto/media/preview.png" alt="Ascensore Castello d'Albertis–Montegalletto in 3D">
         <span class="badge" data-i18n="mg_badge">Interactive 3D · 14 stops</span>
@@ -206,7 +217,8 @@ footer a { color: var(--ink); text-decoration: underline; text-underline-offset:
       </div>
     </a>
 
-    <a class="card" href="./lanterna/">
+    <a class="card" href="./lanterna/" id="lanterna"
+       data-lat="44.4045519" data-lon="8.9046428" data-short="La Lanterna" data-place="Capo di Faro">
       <div class="thumb">
         <img src="lanterna/media/preview.png" alt="La Lanterna di Genova in 3D">
         <span class="badge" data-i18n="ln_badge">Interactive 3D · 14 stops</span>
@@ -221,7 +233,8 @@ footer a { color: var(--ink); text-decoration: underline; text-underline-offset:
       </div>
     </a>
 
-    <a class="card" href="./bigo/" id="bigo">
+    <a class="card" href="./bigo/" id="bigo"
+       data-lat="44.4085872" data-lon="8.9270854" data-short="Il Bigo" data-place="Porto Antico">
       <div class="thumb">
         <img src="bigo/media/preview.png" alt="Il Bigo · Porto Antico di Genova">
         <span class="badge" data-i18n="bg_badge">Interactive 3D · 7 stops</span>
@@ -234,7 +247,8 @@ footer a { color: var(--ink); text-decoration: underline; text-underline-offset:
       </div>
     </a>
 
-    <a class="card" href="./focaccia/" id="focaccia">
+    <a class="card" href="./focaccia/" id="focaccia"
+       data-lat="44.4150248" data-lon="8.9296639" data-short="Fugassa" data-place="Piazza del Carmine">
       <div class="thumb">
         <img src="focaccia/media/preview.png" alt="Piazza del Carmine · Focacceria Genovese">
         <span class="badge" data-i18n="fg_badge">Interactive 3D · 9 stops</span>
@@ -247,7 +261,8 @@ footer a { color: var(--ink); text-decoration: underline; text-underline-offset:
       </div>
     </a>
 
-    <a class="card" href="https://frangenoa.github.io/genoa-1893/" target="_blank" rel="noopener">
+    <a class="card" href="https://frangenoa.github.io/genoa-1893/" target="_blank" rel="noopener" id="genoa-1893"
+       data-lat="44.4120153" data-lon="8.9396012" data-short="Genoa 1893" data-place="Via Palestro">
       <div class="thumb">
         <div class="thumb-1893">
           <img class="crest" src="assets/genoa-crest.svg" alt="Genoa CFC crest">
@@ -268,6 +283,29 @@ footer a { color: var(--ink); text-decoration: underline; text-underline-offset:
     </a>
   </main>
 
+  <section class="city-map" id="city-map" aria-label="Map of the stories in Genoa" data-i18n-label="map_label">
+    <div class="map-stage" tabindex="0" role="group" aria-label="Map. Use the arrow keys to move, plus and minus to zoom." data-i18n-label="map_keys">
+      <canvas aria-hidden="true"></canvas>
+      <div class="map-layer map-lines" aria-hidden="true"></div>
+      <div class="map-layer map-dots" aria-hidden="true"></div>
+      <div class="map-layer map-cards"></div>
+    </div>
+    <div class="map-tools">
+      <button type="button" class="zoom" data-zoom="in" aria-label="Zoom in" data-i18n-label="map_in">+</button>
+      <button type="button" class="zoom" data-zoom="out" aria-label="Zoom out" data-i18n-label="map_out">−</button>
+      <button type="button" data-zoom="all" data-i18n="map_all">Show all</button>
+    </div>
+    <div class="map-foot">
+      <div class="map-scale" aria-hidden="true"><i></i><span></span></div>
+      <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener" data-i18n="map_credit">© OpenStreetMap contributors</a>
+    </div>
+    <div class="map-panel" hidden>
+      <button type="button" class="map-close" aria-label="Close" data-i18n-label="map_close">×</button>
+      <div class="map-slot"></div>
+    </div>
+    <p class="map-status" role="status" hidden></p>
+  </section>
+
   <footer>
     <span data-i18n="footer_left">Built by <a href="https://github.com/FranGenoa" target="_blank" rel="noopener">FranGenoa</a> · MIT License</span>
     <span data-i18n="footer_right">More Genova stories coming soon.</span>
@@ -281,6 +319,20 @@ footer a { color: var(--ink); text-decoration: underline; text-underline-offset:
       eyebrow: 'Interactive 3D Guides · Genova',
       title: 'Genova Stories',
       lead: 'Interactive 3D stories about Genoa’s engineering, history and everyday traditions.',
+      view_label: 'View',
+      view_tiles: 'Tiles',
+      view_map: 'Map',
+      map_label: 'Map of the stories in Genoa',
+      map_keys: 'Map. Use the arrow keys to move, plus and minus to zoom.',
+      map_in: 'Zoom in',
+      map_out: 'Zoom out',
+      map_all: 'Show all',
+      map_close: 'Close',
+      map_credit: '© OpenStreetMap contributors',
+      map_sea: 'Ligurian Sea',
+      map_port: 'Port of Genoa',
+      map_loading: 'Loading the map…',
+      map_error: 'The map could not be loaded. Switch to Tiles to see every story.',
       ps_badge: 'Interactive 3D · 8 stops',
       ps_meta: 'Architecture & History · Piazza Dante',
       ps_title: 'Porta Soprana & Casa di Colombo',
@@ -325,6 +377,20 @@ footer a { color: var(--ink); text-decoration: underline; text-underline-offset:
       eyebrow: 'Guide Interattive in 3D · Genova',
       title: 'Genova Stories',
       lead: 'Storie interattive in 3D dedicate all’ingegneria, alla storia e alle tradizioni quotidiane di Genova.',
+      view_label: 'Vista',
+      view_tiles: 'Schede',
+      view_map: 'Mappa',
+      map_label: 'Mappa delle storie a Genova',
+      map_keys: 'Mappa. Usa le frecce per spostarti, più e meno per lo zoom.',
+      map_in: 'Ingrandisci',
+      map_out: 'Riduci',
+      map_all: 'Mostra tutte',
+      map_close: 'Chiudi',
+      map_credit: '© contributori di OpenStreetMap',
+      map_sea: 'Mar Ligure',
+      map_port: 'Porto di Genova',
+      map_loading: 'Caricamento della mappa…',
+      map_error: 'Non è stato possibile caricare la mappa. Passa a Schede per vedere tutte le storie.',
       ps_badge: '3D interattivo · 8 tappe',
       ps_meta: 'Architettura e storia · Piazza Dante',
       ps_title: 'Porta Soprana e Casa di Colombo',
@@ -378,11 +444,15 @@ footer a { color: var(--ink); text-decoration: underline; text-underline-offset:
       const k = el.getAttribute('data-i18n');
       if (d[k] !== undefined) el.innerHTML = d[k];
     });
+    document.querySelectorAll('[data-i18n-label]').forEach((el) => el.setAttribute('aria-label', d[el.dataset.i18nLabel]));
     btns.forEach((b) => b.setAttribute('aria-pressed', b.dataset.lang === lang ? 'true' : 'false'));
+    document.dispatchEvent(new Event('storieslang'));
   }
+  window.GenovaStories = { t: (key) => (DICT[document.documentElement.lang] || DICT.en)[key] };
   btns.forEach((b) => b.addEventListener('click', () => setLang(b.dataset.lang)));
   if (new URLSearchParams(location.search).get('lang') === 'it') setLang('it');
 })();
 </script>
+<script src="map/js/map.js"></script>
 </body>
 </html>

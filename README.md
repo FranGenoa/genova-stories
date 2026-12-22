@@ -2,7 +2,7 @@
 
 **A growing collection of self-contained, interactive 3D web stories exploring Genoa’s engineering, history and everyday traditions.**
 
-▶ **Browse the collection:** https://frangenoa.github.io/genova-stories/
+▶ **Browse the collection:** https://frangenoa.github.io/genova-stories/ · [as a map](https://frangenoa.github.io/genova-stories/?view=map)
 
 ---
 
@@ -27,6 +27,11 @@
 genova-stories/
 ├── index.html          # Bilingual (EN/IT) landing hub
 ├── shared/             # Three.js r128, GLTFLoader and Genoa flag artwork
+├── map/                # Map view of the landing page
+│   ├── style.css
+│   ├── data/           # Baked coast, buildings, streets, names and hill shading
+│   ├── js/             # Map drawing, card placement and selection
+│   └── tools/          # Optional map data refresh
 ├── porta-soprana/      # Porta Soprana & Casa di Colombo (eight stops)
 │   ├── README.md
 │   ├── RESEARCH.md     # Sources, measurements and estimates
@@ -78,6 +83,16 @@ genova-stories/
     ├── js/             # 5 procedural 3D scenes + keyless OSM harbor map + i18n
     └── media/          # Preview image
 ```
+
+## Landing page map
+
+**Tiles / Map** on the landing page switches between the card grid and a map of Genoa with the same cards at their real positions. The dot marks the exact spot; the card sits beside it so that neighbours stay readable. The map data loads only when the map is opened, with no tile server or API token.
+
+To place a new story, add `data-lat`, `data-lon`, `data-short` (short title) and `data-place` to its card in `index.html`. To tint its building too, add its OpenStreetMap ID to `STORIES` in `map/tools/bake_map.py`, then run `fetch_map.py` and `bake_map.py`.
+
+Genoa 1893 is placed at Via Palestro 10, the address of the British Consulate where the club was founded, assuming the street number has not changed since.
+
+Map data © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright) (ODbL). Hill shading from [Terrain Tiles](https://registry.opendata.aws/terrain-tiles/) (Mapzen/Tilezen, on AWS Open Data; [sources](https://github.com/tilezen/joerd/blob/master/docs/attribution.md)).
 
 ## Run locally
 
